@@ -96,3 +96,13 @@ def progress_page(request: Request, session: Session = Depends(get_session)):
 @app.get("/api/progress/{exercise_id}")
 def exercise_progress_api(exercise_id: int, session: Session = Depends(get_session)):
     return get_exercise_progress(session, exercise_id)
+
+@app.post("/workouts/{workout_id}/delete")
+def delete_workout(workout_id: int, session: Session = Depends(get_session)):
+    workout = session.get(Workout, workout_id)
+    if not workout:
+        raise HTTPException(status_code=404, detail="Workout not found")
+    
+    session.delete(workout)
+    session.commit()
+    return RedirectResponse(url="/", status_code=303)
