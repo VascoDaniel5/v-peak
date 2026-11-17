@@ -34,7 +34,8 @@ async def create_workout(request: Request, session: Session = Depends(get_sessio
     form = await request.form()
     
     try:
-        parsed_date = datetime.fromisoformat(str(form.get("started_at")))
+        # Parse the HTML string and explicitly attach the UTC timezone
+        parsed_date = datetime.fromisoformat(str(form.get("started_at"))).replace(tzinfo=timezone.utc)
     except (ValueError, TypeError):
         parsed_date = datetime.now(timezone.utc)
         
