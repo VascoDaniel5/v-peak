@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Progress Charts — LiftLog{% endblock %}
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
+
+<div x-data="{
+    selectedId: '{{ exercises[0].id if exercises else '' }}',
+    summary: { best_1rm: 0, heaviest_weight: 0, total_sessions: 0 },
+    hasData: false, chart1rm: null, chartVol: null,
+    async loadChart() {
+      if (!this.selectedId) return;
+      const res = await fetch(`/api/progress/${this.selectedId}`);
+      const data = await res.json();
+      this.summary = data.summary;
+      this.hasData = data.labels.length > 0;
+      if (this.chart1rm) this.chart1rm.destroy();
+      if (this.chartVol) this.chartVol.destroy();
+      if (!this.hasData) return;
+      
+      const common = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }, y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } } } };
+      
+      this.chart1rm = new Chart(document.getElementById('oneRmCanvas'), {
+        type: 'line', data: { labels: data.labels, datasets: [{ data: data.est_1rms, borderColor: '#34d399', backgroundColor: 'rgba(52, 211, 153, 0.15)', tension: 0.25, fill: true }] }, options: common
+      });
+      
+      this.chartVol = new Chart(document.getElementById('volumeCanvas'), {
+        type: 'bar', data: { labels: data.labels, datasets: [{ data: data.volumes, backgroundColor: '#38bdf8', borderRadius: 4 }] }, options: common
+      });
+    }
+  }" x-init="loadChart()" class="space-y-6">
+
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-xl p-5">
+    <div><h1 class="text-xl font-bold">Progress</h1></div>
+    <select x-model="selectedId" @change="loadChart()" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm">
+      {% for ex in exercises %}<option value="{{ ex.id }}">{{ ex.name }} ({{ ex.muscle_group }})</option>{% endfor %}
+    </select>
+  </div>
+
+  <div class="grid grid-cols-3 gap-3">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><div class="text-xs text-slate-400">All-Time Est. 1RM</div><div class="text-2xl font-bold text-emerald-400 mt-1" x-text="summary.best_1rm || '—'"></div></div>
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><div class="text-xs text-slate-400">Heaviest Weight</div><div class="text-2xl font-bold text-slate-100 mt-1" x-text="summary.heaviest_weight || '—'"></div></div>
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><div class="text-xs text-slate-400">Sessions Logged</div><div class="text-2xl font-bold text-sky-400 mt-1" x-text="summary.total_sessions"></div></div>
+  </div>
+
+  <div x-show="hasData" class="space-y-6">
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-5"><h2 class="text-sm font-semibold text-slate-300 mb-3">Est. 1RM Over Time</h2><div class="h-64"><canvas id="oneRmCanvas"></canvas></div></section>
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-5"><h2 class="text-sm font-semibold text-slate-300 mb-3">Session Volume</h2><div class="h-64"><canvas id="volumeCanvas"></canvas></div></section>
+  </div>
+</div>
+{% endblock %}

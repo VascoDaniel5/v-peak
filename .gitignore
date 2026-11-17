@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+*.db
+*.sqlite3
+exports/
+liftoff-workouts*.json
+liftoff-workouts*.csv
+.DS_Store

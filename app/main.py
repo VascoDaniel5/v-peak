@@ -1,0 +1,98 @@
+import json
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Optional
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.templating import Jinja2Templates
+from sqlmodel import Session, select
+
+from app.database import create_db_and_tables, engine, get_session
+from app.models import Exercise, Workout, WorkoutExercise, WorkoutSet
+from app.services.io_handler import export_workouts_csv
+from app.services.pr_calculator import estimate_1rm, is_new_pr, get_exercise_progress
+
+BASE_DIR = Path(__file__).resolve().parent
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+
+DEFAULT_EXERCISES = [
+    ("Barbell Bench Press", "Chest", "Barbell"), ("Barbell Back Squat", "Legs", "Barbell"),
+    ("Conventional Deadlift", "Back", "Barbell"), ("Overhead Press", "Shoulders", "Barbell"),
+    ("Pull-Up", "Back", "Bodyweight")
+]
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    create_db_and_tables()
+    with Session(engine) as session:
+        if not session.exec(select(Exercise)).first():
+            for name, muscle, equip in DEFAULT_EXERCISES:
+                session.add(Exercise(name=name, muscle_group=muscle, equipment=equip))
+            session.commit()
+    yield
+
+app = FastAPI(title="LiftLog", lifespan=lifespan)
+
+@app.get("/", response_class=HTMLResponse)
+def home(request: Request, session: Session = Depends(get_session)):
+    workouts = session.exec(select(Workout).order_by(Workout.started_at.desc())).all()
+    return templates.TemplateResponse(request=request, name="index.html", context={"workouts": workouts})
+
+@app.post("/workouts")
+def create_workout(title: str = Form("Workout Session"), notes: Optional[str] = Form(None), session: Session = Depends(get_session)):
+    workout = Workout(title=title.strip() or "Workout Session", notes=notes)
+    session.add(workout)
+    session.commit()
+    return RedirectResponse(url=f"/workouts/{workout.id}", status_code=303)
+
+@app.get("/workouts/{workout_id}", response_class=HTMLResponse)
+def workout_detail(workout_id: int, request: Request, session: Session = Depends(get_session)):
+    workout = session.get(Workout, workout_id)
+    if not workout: raise HTTPException(status_code=404)
+    all_exercises = session.exec(select(Exercise).order_by(Exercise.name)).all()
+    sorted_we = sorted(workout.exercises, key=lambda e: e.order_index)
+    for we in sorted_we: we.sets.sort(key=lambda s: s.set_number)
+    return templates.TemplateResponse(request=request, name="workout_detail.html", context={"workout": workout, "workout_exercises": sorted_we, "all_exercises": all_exercises, "estimate_1rm": estimate_1rm})
+
+@app.post("/workouts/{workout_id}/exercises")
+def add_exercise_to_workout(workout_id: int, exercise_name: str = Form(...), muscle_group: str = Form("General"), session: Session = Depends(get_session)):
+    clean_name = exercise_name.strip()
+    if not clean_name: return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
+    exercise = session.exec(select(Exercise).where(Exercise.name == clean_name)).first()
+    if not exercise:
+        exercise = Exercise(name=clean_name, muscle_group=muscle_group.strip() or "General")
+        session.add(exercise)
+        session.flush()
+    we = WorkoutExercise(workout_id=workout_id, exercise_id=exercise.id, order_index=len(session.get(Workout, workout_id).exercises) + 1)
+    session.add(we)
+    session.commit()
+    return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
+
+@app.post("/workout-exercises/{we_id}/sets")
+def log_set(we_id: int, weight: float = Form(...), reps: int = Form(...), set_type: str = Form("working"), session: Session = Depends(get_session)):
+    we = session.get(WorkoutExercise, we_id)
+    pr_flag = is_new_pr(session, we.exercise_id, weight, reps) if set_type == "working" else False
+    session.add(WorkoutSet(workout_exercise_id=we.id, set_number=len(we.sets) + 1, weight=weight, reps=reps, set_type=set_type, is_pr=pr_flag))
+    session.commit()
+    return RedirectResponse(url=f"/workouts/{we.workout_id}", status_code=303)
+
+@app.post("/sets/{set_id}/delete")
+def delete_set(set_id: int, session: Session = Depends(get_session)):
+    workout_set = session.get(WorkoutSet, set_id)
+    workout_id = workout_set.workout_exercise.workout_id
+    session.delete(workout_set)
+    session.commit()
+    return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
+
+@app.get("/export/csv")
+def download_csv(session: Session = Depends(get_session)):
+    return Response(content=export_workouts_csv(session), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=workouts-export.csv"})
+
+@app.get("/progress", response_class=HTMLResponse)
+def progress_page(request: Request, session: Session = Depends(get_session)):
+    exercises = session.exec(select(Exercise).order_by(Exercise.name)).all()
+    return templates.TemplateResponse(request=request, name="progress.html", context={"exercises": exercises})
+
+@app.get("/api/progress/{exercise_id}")
+def exercise_progress_api(exercise_id: int, session: Session = Depends(get_session)):
+    return get_exercise_progress(session, exercise_id)
