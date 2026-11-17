@@ -36,9 +36,9 @@ def create_workout(
     started_at: str = Form(...),
     duration_minutes: int = Form(...),
     notes: Optional[str] = Form(None),
-    bodyweight: Optional[float] = Form(None),
-    bpm_avg: Optional[int] = Form(None),
-    bpm_high: Optional[int] = Form(None),
+    bodyweight: Optional[str] = Form(None),
+    bpm_avg: Optional[str] = Form(None),
+    bpm_high: Optional[str] = Form(None),
     session: Session = Depends(get_session)
 ):
     try:
@@ -46,15 +46,20 @@ def create_workout(
     except ValueError:
         parsed_date = datetime.now(timezone.utc)
 
+    # Safely convert empty strings to None, or to proper numbers if filled
+    bw_val = float(bodyweight) if bodyweight and bodyweight.strip() else None
+    avg_val = int(bpm_avg) if bpm_avg and bpm_avg.strip() else None
+    high_val = int(bpm_high) if bpm_high and bpm_high.strip() else None
+
     workout = Workout(
         title=title.strip() or "Workout Session", 
         location=location.strip(),
         started_at=parsed_date,
         duration_minutes=duration_minutes,
         notes=notes,
-        bodyweight=bodyweight,
-        bpm_avg=bpm_avg,
-        bpm_high=bpm_high
+        bodyweight=bw_val,
+        bpm_avg=avg_val,
+        bpm_high=high_val
     )
     session.add(workout)
     session.commit()
@@ -113,26 +118,4 @@ def delete_set(set_id: int, session: Session = Depends(get_session)):
     workout_id = workout_set.workout_exercise.workout_id
     session.delete(workout_set)
     session.commit()
-    return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
-
-@app.post("/workouts/{workout_id}/delete")
-def delete_workout(workout_id: int, session: Session = Depends(get_session)):
-    workout = session.get(Workout, workout_id)
-    if not workout:
-        raise HTTPException(status_code=404, detail="Workout not found")
-    session.delete(workout)
-    session.commit()
-    return RedirectResponse(url="/", status_code=303)
-
-@app.get("/export/csv")
-def download_csv(session: Session = Depends(get_session)):
-    return Response(content=export_workouts_csv(session), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=workouts-export.csv"})
-
-@app.get("/progress", response_class=HTMLResponse)
-def progress_page(request: Request, session: Session = Depends(get_session)):
-    exercises = session.exec(select(Exercise).order_by(Exercise.name)).all()
-    return templates.TemplateResponse(request=request, name="progress.html", context={"exercises": exercises})
-
-@app.get("/api/progress/{exercise_id}")
-def exercise_progress_api(exercise_id: int, session: Session = Depends(get_session)):
-    return get_exercise_progress(session, exercise_id)
+    
