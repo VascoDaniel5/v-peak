@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Exercise Library — LiftLog{% endblock %}
+{% block content %}
+<div class="space-y-8">
+  
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-[#778DA9]/30">
+    <div>
+        <h1 class="text-3xl font-bold text-[#E0E1DD]">Exercise Library</h1>
+        <p class="text-sm text-[#778DA9] mt-1.5">{{ exercises|length }} exercises found</p>
+    </div>
+  </div>
+
+  <form action="/exercises" method="get" class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-5 shadow-lg shadow-[#000000]/20 flex flex-col sm:flex-row gap-4">
+    <input type="text" name="search" value="{{ search }}" placeholder="Search by name..." class="flex-1 rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
+    
+    <select name="muscle" class="rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
+        <option value="" class="bg-[#0D1B2A]">All Muscles</option>
+        {% for m in all_muscles %}
+        <option value="{{ m }}" class="bg-[#0D1B2A]" {% if selected_muscle == m %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+    </select>
+    
+    <select name="sort" class="rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
+        <option value="newest" class="bg-[#0D1B2A]" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
+        <option value="oldest" class="bg-[#0D1B2A]" {% if sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+    </select>
+    
+    <button type="submit" class="px-5 py-2.5 rounded-md bg-[#778DA9] hover:bg-[#E0E1DD] text-[#0D1B2A] font-bold text-sm transition cursor-pointer">Filter</button>
+    <a href="/exercises" class="px-5 py-2.5 rounded-md bg-transparent border border-[#778DA9]/40 hover:border-[#E0E1DD] text-[#778DA9] hover:text-[#E0E1DD] font-bold text-sm text-center transition cursor-pointer">Reset</a>
+  </form>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+    {% for ex in exercises %}
+    <div class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-5 hover:border-[#778DA9] transition">
+        <h3 class="text-lg font-bold text-[#E0E1DD] truncate" title="{{ ex.name }}">{{ ex.name }}</h3>
+        <div class="mt-3 space-y-1 text-xs">
+            <div class="flex justify-between border-b border-[#778DA9]/10 pb-1">
+                <span class="text-[#778DA9] font-bold uppercase">Target</span>
+                <span class="text-[#E0E1DD]">{{ ex.muscle_group }}</span>
+            </div>
+            {% if ex.complementary_muscles %}
+            <div class="flex justify-between border-b border-[#778DA9]/10 pb-1">
+                <span class="text-[#778DA9] font-bold uppercase">Comp</span>
+                <span class="text-[#E0E1DD] truncate max-w-[120px]">{{ ex.complementary_muscles }}</span>
+            </div>
+            {% endif %}
+            <div class="flex justify-between border-b border-[#778DA9]/10 pb-1">
+                <span class="text-[#778DA9] font-bold uppercase">Machine</span>
+                <span class="text-[#E0E1DD]">{{ ex.machine_type }}</span>
+            </div>
+            <div class="flex justify-between pt-1">
+                <span class="text-[#778DA9] font-bold uppercase">Added</span>
+                <span class="text-[#778DA9]">{{ ex.created_at.strftime("%b %d, %Y") }}</span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    
+    {% if not exercises %}
+    <div class="sm:col-span-2 md:col-span-3 text-center py-12 border border-dashed border-[#778DA9]/40 rounded-xl text-[#778DA9] text-sm">
+        No exercises match your search filters.
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

@@ -11,10 +11,11 @@ engine = create_engine(
 
 def create_db_and_tables() -> None:
     SQLModel.metadata.create_all(engine)
-    # Auto-migration: if the database doesn't have the new cluster_reps column, recreate it automatically
+    
+    # Auto-migration: if the database doesn't have the created_at column in exercises, recreate it automatically
     with Session(engine) as session:
         try:
-            session.exec(text("SELECT cluster_reps FROM sets LIMIT 1"))
+            session.exec(text("SELECT created_at FROM exercises LIMIT 1"))
         except Exception:
             SQLModel.metadata.drop_all(engine)
             SQLModel.metadata.create_all(engine)
@@ -22,4 +23,3 @@ def create_db_and_tables() -> None:
 def get_session():
     with Session(engine) as session:
         yield session
-        

@@ -47,7 +47,6 @@ def get_exercise_progress(session: Session, exercise_id: int) -> dict:
     best_1rm, heaviest_weight = 0.0, 0.0
 
     for we, workout in results:
-        # Only Failure and Cluster sets count toward working volume
         working_sets = [s for s in we.sets if s.set_type in ["Failure", "Cluster"] and s.weight > 0 and s.reps > 0]
         if not working_sets:
             continue
@@ -60,7 +59,6 @@ def get_exercise_progress(session: Session, exercise_id: int) -> dict:
             else:
                 session_1rm = max(session_1rm, estimate_1rm(s.weight, s.reps))
                 
-        # Volume calculates the total sum across all clusters perfectly
         session_volume = round(sum(s.weight * s.reps for s in working_sets), 2)
         session_max_weight = max(s.weight for s in working_sets)
 

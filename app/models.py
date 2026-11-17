@@ -13,7 +13,8 @@ class Exercise(SQLModel, table=True):
     complementary_muscles: Optional[str] = Field(default=None)
     machine_type: str = Field(default="Discs")  
     machine_make: Optional[str] = Field(default=None)
-    equipment: str = Field(default="Barbell")   
+    equipment: str = Field(default="Barbell")
+    created_at: datetime = Field(default_factory=utc_now, index=True)
     
     workout_exercises: List["WorkoutExercise"] = Relationship(back_populates="exercise")
 
@@ -55,7 +56,7 @@ class WorkoutSet(SQLModel, table=True):
     set_number: int = Field(default=1)
     weight: float = Field(default=0.0)
     reps: int = Field(default=0)
-    set_type: str = Field(default="Failure") # Warmup, Feeder, Failure, Cluster
+    set_type: str = Field(default="Failure") 
     cluster_reps: Optional[str] = Field(default=None)
     is_pr: bool = Field(default=False)
     workout_exercise: Optional[WorkoutExercise] = Relationship(back_populates="sets")

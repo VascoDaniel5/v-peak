@@ -1,4 +1,5 @@
 import json
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
@@ -28,6 +29,40 @@ app = FastAPI(title="LiftLog", lifespan=lifespan)
 def home(request: Request, session: Session = Depends(get_session)):
     workouts = session.exec(select(Workout).order_by(Workout.started_at.desc())).all()
     return templates.TemplateResponse(request=request, name="index.html", context={"workouts": workouts})
+
+@app.get("/exercises", response_class=HTMLResponse)
+def exercises_page(
+    request: Request, 
+    search: Optional[str] = None, 
+    muscle: Optional[str] = None, 
+    sort: str = "newest",
+    session: Session = Depends(get_session)
+):
+    query = select(Exercise)
+    if search:
+        query = query.where(Exercise.name.contains(search, autoescape=True))
+    if muscle:
+        query = query.where(Exercise.muscle_group == muscle)
+        
+    if sort == "oldest":
+        query = query.order_by(Exercise.created_at.asc())
+    else:
+        query = query.order_by(Exercise.created_at.desc())
+        
+    exercises = session.exec(query).all()
+    all_muscles = session.exec(select(Exercise.muscle_group).distinct()).all()
+    
+    return templates.TemplateResponse(
+        request=request, 
+        name="exercises.html", 
+        context={
+            "exercises": exercises, 
+            "all_muscles": [m for m in all_muscles if m],
+            "search": search or "",
+            "selected_muscle": muscle or "",
+            "sort": sort
+        }
+    )
 
 @app.post("/workouts")
 async def create_workout(request: Request, session: Session = Depends(get_session)):
@@ -129,7 +164,6 @@ async def log_set(we_id: int, request: Request, session: Session = Depends(get_s
         reps = sum(int(c) for c in clusters)
         cluster_str = ",".join(clusters)
         
-        # Calculate PR on the highest single chunk of the cluster
         max_rep = max((int(c) for c in clusters), default=0)
         pr_flag = is_new_pr(session, we.exercise_id, weight, max_rep)
     else:
@@ -151,6 +185,45 @@ async def log_set(we_id: int, request: Request, session: Session = Depends(get_s
     ))
     session.commit()
     return RedirectResponse(url=f"/workouts/{we.workout_id}", status_code=303)
+
+@app.post("/sets/{set_id}/edit")
+async def edit_set(set_id: int, request: Request, session: Session = Depends(get_session)):
+    form = await request.form()
+    workout_set = session.get(WorkoutSet, set_id)
+    if not workout_set:
+        return RedirectResponse(url="/", status_code=303)
+        
+    try:
+        weight = float(form.get("weight", 0.0))
+    except (ValueError, TypeError):
+        weight = 0.0
+        
+    set_type = str(form.get("set_type", "Failure")).strip()
+    
+    if set_type == "Cluster":
+        cluster_raw = str(form.get("cluster_reps", "")).strip()
+        clusters = re.findall(r'\d+', cluster_raw)
+        reps = sum(int(c) for c in clusters)
+        cluster_str = ",".join(clusters)
+        max_rep = max((int(c) for c in clusters), default=0)
+        pr_flag = is_new_pr(session, workout_set.workout_exercise.exercise_id, weight, max_rep)
+    else:
+        try:
+            reps = int(form.get("reps", 0))
+        except (ValueError, TypeError):
+            reps = 0
+        cluster_str = None
+        pr_flag = is_new_pr(session, workout_set.workout_exercise.exercise_id, weight, reps) if set_type == "Failure" else False
+
+    workout_set.weight = weight
+    workout_set.reps = reps
+    workout_set.set_type = set_type
+    workout_set.cluster_reps = cluster_str
+    workout_set.is_pr = pr_flag
+
+    session.add(workout_set)
+    session.commit()
+    return RedirectResponse(url=f"/workouts/{workout_set.workout_exercise.workout_id}", status_code=303)
 
 @app.post("/sets/{set_id}/delete")
 def delete_set(set_id: int, session: Session = Depends(get_session)):
