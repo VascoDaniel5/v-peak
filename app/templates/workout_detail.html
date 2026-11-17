@@ -2,36 +2,66 @@
 {% block title %}{{ workout.title }} — LiftLog{% endblock %}
 {% block content %}
 <div class="space-y-6">
-  <!-- Updated Header: Timer removed, Delete button added -->
+  
   <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 bg-slate-900 border border-slate-800 rounded-xl p-5">
     <div>
       <a href="/" class="text-xs text-emerald-400 hover:underline">&larr; All Workouts</a>
       <h1 class="text-2xl font-bold mt-1">{{ workout.title }}</h1>
-      <p class="text-xs text-slate-400">{{ workout.started_at.strftime("%B %d, %Y") }}</p>
+      <p class="text-xs text-slate-400 mt-0.5">
+        {{ workout.started_at.strftime("%B %d, %Y at %H:%M") }} &bull; 
+        <span class="text-slate-300 font-medium">{{ workout.location }}</span> &bull; 
+        {{ workout.duration_minutes }} mins
+      </p>
+      
+      <div class="flex gap-4 mt-3 text-xs text-slate-300">
+        {% if workout.bodyweight %}<div><span class="text-slate-500">BW:</span> {{ workout.bodyweight }}</div>{% endif %}
+        {% if workout.bpm_avg %}<div><span class="text-slate-500">BPM (Avg):</span> {{ workout.bpm_avg }}</div>{% endif %}
+        {% if workout.bpm_high %}<div><span class="text-slate-500">BPM (High):</span> {{ workout.bpm_high }}</div>{% endif %}
+      </div>
+      {% if workout.notes %}
+        <div class="mt-3 text-sm text-slate-300 italic border-l-2 border-slate-700 pl-3 py-0.5">{{ workout.notes }}</div>
+      {% endif %}
     </div>
     
-    <form action="/workouts/{{ workout.id }}/delete" method="post" onsubmit="return confirm('Delete this workout and all its sets? This cannot be undone.');">
-      <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 hover:text-rose-300 text-sm font-medium transition cursor-pointer">
-        Delete Workout
-      </button>
+    <form action="/workouts/{{ workout.id }}/delete" method="post" onsubmit="return confirm('Delete this workout?');">
+      <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-sm font-medium transition cursor-pointer">Delete</button>
     </form>
   </div>
 
-  <!-- Exercise Adder -->
   <section class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-    <form action="/workouts/{{ workout.id }}/exercises" method="post" class="flex flex-col sm:flex-row gap-2.5">
-      <input list="exercise-options" name="exercise_name" placeholder="Type new exercise" required class="flex-1 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"/>
+    <h3 class="text-sm font-semibold mb-3 text-slate-200">Add an Exercise</h3>
+    <form action="/workouts/{{ workout.id }}/exercises" method="post" class="space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <input list="exercise-options" name="exercise_name" placeholder="Exercise Name (e.g. Chest Press)" required class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:border-emerald-500"/>
+        <input type="text" name="muscle_group" placeholder="Main Target (e.g. Chest)" required class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:border-emerald-500"/>
+        <input type="text" name="complementary_muscles" placeholder="Comp. Muscles (e.g. Triceps)" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:border-emerald-500"/>
+        
+        <select name="machine_type" required class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:border-emerald-500 text-slate-400">
+          <option value="Discs">Discs / Plates</option>
+          <option value="Bricks">Bricks / Selectorized</option>
+          <option value="Bodyweight">Bodyweight</option>
+          <option value="Free Weight">Free Weight (Dumbbell/Barbell)</option>
+          <option value="Cable">Cable</option>
+        </select>
+
+        <input type="text" name="machine_make" placeholder="Machine Make (Optional, e.g. Life Fitness)" class="w-full sm:col-span-2 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:border-emerald-500"/>
+      </div>
+      
       <datalist id="exercise-options">{% for ex in all_exercises %}<option value="{{ ex.name }}">{{ ex.muscle_group }}</option>{% endfor %}</datalist>
-      <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer">+ Add Exercise</button>
+      <button type="submit" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer">+ Add Exercise to Session</button>
     </form>
   </section>
 
-  <!-- Workout Sets -->
   {% for we in workout_exercises %}
     <section class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
       <div>
         <h2 class="text-lg font-semibold text-slate-100">{{ we.exercise.name }}</h2>
-        <span class="text-xs text-slate-400">{{ we.exercise.muscle_group }}</span>
+        <span class="text-xs text-slate-400 flex flex-wrap gap-2 items-center mt-1">
+          <span><strong class="text-slate-300">Target:</strong> {{ we.exercise.muscle_group }}</span>
+          {% if we.exercise.complementary_muscles %}&bull; <span><strong class="text-slate-300">Comp:</strong> {{ we.exercise.complementary_muscles }}</span>{% endif %}
+          &bull; <span>{{ we.exercise.machine_type }}</span>
+          {% if we.exercise.machine_make %}&bull; <span>{{ we.exercise.machine_make }}</span>{% endif %}
+        </span>
       </div>
       {% if we.sets %}
         <div class="overflow-x-auto">

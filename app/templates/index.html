@@ -3,12 +3,53 @@
 {% block content %}
 <div class="grid gap-6">
   <section class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-    <h1 class="text-xl font-semibold mb-3">Start a Workout</h1>
-    <form action="/workouts" method="post" class="flex flex-col sm:flex-row gap-3">
-      <input type="text" name="title" placeholder="e.g., Push Day" required class="flex-1 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"/>
-      <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition">+ New Session</button>
+    <h1 class="text-xl font-semibold mb-4">Start a Workout</h1>
+    <form action="/workouts" method="post" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      
+      <div class="space-y-1">
+        <label class="text-[10px] uppercase tracking-wider text-slate-400">Workout Title *</label>
+        <input type="text" name="title" placeholder="e.g., Push Day" required class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:border-emerald-500"/>
+      </div>
+      <div class="space-y-1">
+        <label class="text-[10px] uppercase tracking-wider text-slate-400">Location / Gym *</label>
+        <input type="text" name="location" placeholder="e.g., Fitness Hut" required class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:border-emerald-500"/>
+      </div>
+      
+      <div class="space-y-1">
+        <label class="text-[10px] uppercase tracking-wider text-slate-400">Date & Time *</label>
+        <input type="datetime-local" name="started_at" required x-data x-init="$el.value = new Date().toISOString().slice(0, 16)" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:border-emerald-500 [color-scheme:dark]"/>
+      </div>
+      <div class="space-y-1">
+        <label class="text-[10px] uppercase tracking-wider text-slate-400">Duration (Minutes) *</label>
+        <input type="number" name="duration_minutes" placeholder="60" required class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:border-emerald-500"/>
+      </div>
+
+      <div class="sm:col-span-2 grid grid-cols-3 gap-3 pt-2 border-t border-slate-800">
+        <div class="space-y-1">
+          <label class="text-[10px] uppercase tracking-wider text-slate-400">Bodyweight</label>
+          <input type="number" step="0.1" name="bodyweight" placeholder="kg/lbs" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:border-emerald-500"/>
+        </div>
+        <div class="space-y-1">
+          <label class="text-[10px] uppercase tracking-wider text-slate-400">Avg BPM</label>
+          <input type="number" name="bpm_avg" placeholder="Med" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:border-emerald-500"/>
+        </div>
+        <div class="space-y-1">
+          <label class="text-[10px] uppercase tracking-wider text-slate-400">High BPM</label>
+          <input type="number" name="bpm_high" placeholder="Max" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:border-emerald-500"/>
+        </div>
+      </div>
+
+      <div class="sm:col-span-2 space-y-1">
+        <label class="text-[10px] uppercase tracking-wider text-slate-400">General Notes</label>
+        <textarea name="notes" rows="2" placeholder="How did you feel today?" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm focus:border-emerald-500"></textarea>
+      </div>
+
+      <div class="sm:col-span-2 mt-2">
+        <button type="submit" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer">+ Log Session</button>
+      </div>
     </form>
   </section>
+
   <section>
     <div class="flex items-center justify-between mb-3">
       <h2 class="text-lg font-semibold text-slate-200">Recent Sessions ({{ workouts|length }})</h2>
@@ -20,7 +61,7 @@
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="font-semibold text-slate-100">{{ w.title }}</h3>
-                <p class="text-xs text-slate-400 mt-0.5">{{ w.started_at.strftime("%b %d, %Y") }}</p>
+                <p class="text-xs text-slate-400 mt-0.5">{{ w.started_at.strftime("%b %d, %Y") }} &bull; {{ w.location }} &bull; {{ w.duration_minutes }} min</p>
               </div>
               <span class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">{{ w.exercises|length }} exercises</span>
             </div>

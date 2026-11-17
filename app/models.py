@@ -10,7 +10,11 @@ class Exercise(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     name: str = Field(index=True, unique=True)
     muscle_group: str = Field(default="General")
-    equipment: str = Field(default="Barbell")
+    complementary_muscles: Optional[str] = Field(default=None)
+    machine_type: str = Field(default="Discs")  # Discs, Bricks, Bodyweight, etc.
+    machine_make: Optional[str] = Field(default=None)
+    equipment: str = Field(default="Barbell")   # Legacy field to prevent code breaks
+    
     workout_exercises: List["WorkoutExercise"] = Relationship(back_populates="exercise")
 
 class Workout(SQLModel, table=True):
@@ -18,7 +22,13 @@ class Workout(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     title: str = Field(default="Workout Session")
     started_at: datetime = Field(default_factory=utc_now, index=True)
+    location: str = Field(default="My Gym")
+    duration_minutes: int = Field(default=60)
     notes: Optional[str] = Field(default=None)
+    bodyweight: Optional[float] = Field(default=None)
+    bpm_avg: Optional[int] = Field(default=None)
+    bpm_high: Optional[int] = Field(default=None)
+    
     exercises: List["WorkoutExercise"] = Relationship(
         back_populates="workout",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
@@ -48,3 +58,4 @@ class WorkoutSet(SQLModel, table=True):
     set_type: str = Field(default="working") 
     is_pr: bool = Field(default=False)
     workout_exercise: Optional[WorkoutExercise] = Relationship(back_populates="sets")
+    
