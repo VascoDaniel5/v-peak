@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Optional
 from datetime import datetime, timezone
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, select
@@ -30,33 +30,34 @@ def home(request: Request, session: Session = Depends(get_session)):
     return templates.TemplateResponse(request=request, name="index.html", context={"workouts": workouts})
 
 @app.post("/workouts")
-def create_workout(
-    title: str = Form("Workout Session"), 
-    location: str = Form(...),
-    started_at: str = Form(...),
-    duration_minutes: int = Form(...),
-    notes: Optional[str] = Form(None),
-    bodyweight: Optional[str] = Form(None),
-    bpm_avg: Optional[str] = Form(None),
-    bpm_high: Optional[str] = Form(None),
-    session: Session = Depends(get_session)
-):
+async def create_workout(request: Request, session: Session = Depends(get_session)):
+    form = await request.form()
+    
     try:
-        parsed_date = datetime.fromisoformat(started_at)
-    except ValueError:
+        parsed_date = datetime.fromisoformat(str(form.get("started_at")))
+    except (ValueError, TypeError):
         parsed_date = datetime.now(timezone.utc)
-
-    # Safely convert empty strings to None, or to proper numbers if filled
-    bw_val = float(bodyweight) if bodyweight and bodyweight.strip() else None
-    avg_val = int(bpm_avg) if bpm_avg and bpm_avg.strip() else None
-    high_val = int(bpm_high) if bpm_high and bpm_high.strip() else None
+        
+    try:
+        dur = int(form.get("duration_minutes", 60))
+    except (ValueError, TypeError):
+        dur = 60
+        
+    bw_val = form.get("bodyweight")
+    bw_val = float(bw_val) if bw_val and str(bw_val).strip() else None
+    
+    avg_val = form.get("bpm_avg")
+    avg_val = int(avg_val) if avg_val and str(avg_val).strip() else None
+    
+    high_val = form.get("bpm_high")
+    high_val = int(high_val) if high_val and str(high_val).strip() else None
 
     workout = Workout(
-        title=title.strip() or "Workout Session", 
-        location=location.strip(),
+        title=str(form.get("title", "Workout Session")).strip() or "Workout Session",
+        location=str(form.get("location", "My Gym")).strip(),
         started_at=parsed_date,
-        duration_minutes=duration_minutes,
-        notes=notes,
+        duration_minutes=dur,
+        notes=str(form.get("notes", "")).strip() or None,
         bodyweight=bw_val,
         bpm_avg=avg_val,
         bpm_high=high_val
@@ -75,40 +76,61 @@ def workout_detail(workout_id: int, request: Request, session: Session = Depends
     return templates.TemplateResponse(request=request, name="workout_detail.html", context={"workout": workout, "workout_exercises": sorted_we, "all_exercises": all_exercises, "estimate_1rm": estimate_1rm})
 
 @app.post("/workouts/{workout_id}/exercises")
-def add_exercise_to_workout(
-    workout_id: int, 
-    exercise_name: str = Form(...), 
-    muscle_group: str = Form("General"),
-    complementary_muscles: Optional[str] = Form(None),
-    machine_type: str = Form("Discs"),
-    machine_make: Optional[str] = Form(None),
-    session: Session = Depends(get_session)
-):
-    clean_name = exercise_name.strip()
-    if not clean_name: return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
+async def add_exercise_to_workout(workout_id: int, request: Request, session: Session = Depends(get_session)):
+    form = await request.form()
+    clean_name = str(form.get("exercise_name", "")).strip()
+    if not clean_name: 
+        return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
     
     exercise = session.exec(select(Exercise).where(Exercise.name == clean_name)).first()
     if not exercise:
         exercise = Exercise(
-            name=clean_name, 
-            muscle_group=muscle_group.strip() or "General",
-            complementary_muscles=complementary_muscles.strip() if complementary_muscles else None,
-            machine_type=machine_type,
-            machine_make=machine_make.strip() if machine_make else None
+            name=clean_name,
+            muscle_group=str(form.get("muscle_group", "General")).strip() or "General",
+            complementary_muscles=str(form.get("complementary_muscles", "")).strip() or None,
+            machine_type=str(form.get("machine_type", "Discs")),
+            machine_make=str(form.get("machine_make", "")).strip() or None
         )
         session.add(exercise)
         session.flush()
         
-    we = WorkoutExercise(workout_id=workout_id, exercise_id=exercise.id, order_index=len(session.get(Workout, workout_id).exercises) + 1)
+    we = WorkoutExercise(
+        workout_id=workout_id, 
+        exercise_id=exercise.id, 
+        order_index=len(session.get(Workout, workout_id).exercises) + 1
+    )
     session.add(we)
     session.commit()
     return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
 
 @app.post("/workout-exercises/{we_id}/sets")
-def log_set(we_id: int, weight: float = Form(...), reps: int = Form(...), set_type: str = Form("working"), session: Session = Depends(get_session)):
+async def log_set(we_id: int, request: Request, session: Session = Depends(get_session)):
+    form = await request.form()
     we = session.get(WorkoutExercise, we_id)
+    if not we:
+        return RedirectResponse(url="/", status_code=303)
+        
+    try:
+        weight = float(form.get("weight", 0.0))
+    except (ValueError, TypeError):
+        weight = 0.0
+        
+    try:
+        reps = int(form.get("reps", 0))
+    except (ValueError, TypeError):
+        reps = 0
+        
+    set_type = str(form.get("set_type", "working")).strip()
+    
     pr_flag = is_new_pr(session, we.exercise_id, weight, reps) if set_type == "working" else False
-    session.add(WorkoutSet(workout_exercise_id=we.id, set_number=len(we.sets) + 1, weight=weight, reps=reps, set_type=set_type, is_pr=pr_flag))
+    session.add(WorkoutSet(
+        workout_exercise_id=we.id, 
+        set_number=len(we.sets) + 1, 
+        weight=weight, 
+        reps=reps, 
+        set_type=set_type, 
+        is_pr=pr_flag
+    ))
     session.commit()
     return RedirectResponse(url=f"/workouts/{we.workout_id}", status_code=303)
 
@@ -118,4 +140,26 @@ def delete_set(set_id: int, session: Session = Depends(get_session)):
     workout_id = workout_set.workout_exercise.workout_id
     session.delete(workout_set)
     session.commit()
-    
+    return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
+
+@app.post("/workouts/{workout_id}/delete")
+def delete_workout(workout_id: int, session: Session = Depends(get_session)):
+    workout = session.get(Workout, workout_id)
+    if not workout:
+        raise HTTPException(status_code=404, detail="Workout not found")
+    session.delete(workout)
+    session.commit()
+    return RedirectResponse(url="/", status_code=303)
+
+@app.get("/export/csv")
+def download_csv(session: Session = Depends(get_session)):
+    return Response(content=export_workouts_csv(session), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=workouts-export.csv"})
+
+@app.get("/progress", response_class=HTMLResponse)
+def progress_page(request: Request, session: Session = Depends(get_session)):
+    exercises = session.exec(select(Exercise).order_by(Exercise.name)).all()
+    return templates.TemplateResponse(request=request, name="progress.html", context={"exercises": exercises})
+
+@app.get("/api/progress/{exercise_id}")
+def exercise_progress_api(exercise_id: int, session: Session = Depends(get_session)):
+    return get_exercise_progress(session, exercise_id)
