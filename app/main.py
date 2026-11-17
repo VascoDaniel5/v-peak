@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
-from sqlmodel import Session, select
+from sqlmodel import Session, select, func
 
 from app.database import create_db_and_tables, engine, get_session
 from app.models import Exercise, Workout, WorkoutExercise, WorkoutSet
@@ -27,8 +27,26 @@ app = FastAPI(title="LiftLog", lifespan=lifespan)
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, session: Session = Depends(get_session)):
-    workouts = session.exec(select(Workout).order_by(Workout.started_at.desc())).all()
-    return templates.TemplateResponse(request=request, name="index.html", context={"workouts": workouts})
+    # Limit recent workouts to 5 for a cleaner dashboard look
+    workouts = session.exec(select(Workout).order_by(Workout.started_at.desc()).limit(5)).all()
+    
+    # Calculate lifetime statistics
+    total_workouts = session.exec(select(func.count(Workout.id))).one()
+    total_exercises = session.exec(select(func.count(Exercise.id))).one()
+    total_sets = session.exec(select(func.count(WorkoutSet.id))).one()
+    
+    return templates.TemplateResponse(request=request, name="index.html", context={
+        "workouts": workouts,
+        "stats": {
+            "workouts": total_workouts,
+            "exercises": total_exercises,
+            "sets": total_sets
+        }
+    })
+
+@app.get("/workouts/new", response_class=HTMLResponse)
+def new_workout_page(request: Request):
+    return templates.TemplateResponse(request=request, name="new_workout.html")
 
 @app.get("/exercises", response_class=HTMLResponse)
 def exercises_page(
