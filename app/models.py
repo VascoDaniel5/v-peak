@@ -55,7 +55,8 @@ class WorkoutSet(SQLModel, table=True):
     set_number: int = Field(default=1)
     weight: float = Field(default=0.0)
     reps: int = Field(default=0)
-    set_type: str = Field(default="working") 
+    set_type: str = Field(default="Failure") # Warmup, Feeder, Failure, Cluster
+    cluster_reps: Optional[str] = Field(default=None)
     is_pr: bool = Field(default=False)
     workout_exercise: Optional[WorkoutExercise] = Relationship(back_populates="sets")
     

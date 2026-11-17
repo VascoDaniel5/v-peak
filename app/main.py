@@ -34,7 +34,6 @@ async def create_workout(request: Request, session: Session = Depends(get_sessio
     form = await request.form()
     
     try:
-        # Parse the HTML string and explicitly attach the UTC timezone
         parsed_date = datetime.fromisoformat(str(form.get("started_at"))).replace(tzinfo=timezone.utc)
     except (ValueError, TypeError):
         parsed_date = datetime.now(timezone.utc)
@@ -79,29 +78,35 @@ def workout_detail(workout_id: int, request: Request, session: Session = Depends
 @app.post("/workouts/{workout_id}/exercises")
 async def add_exercise_to_workout(workout_id: int, request: Request, session: Session = Depends(get_session)):
     form = await request.form()
-    clean_name = str(form.get("exercise_name", "")).strip()
-    if not clean_name: 
-        return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
+    existing_id = form.get("existing_exercise_id")
     
-    exercise = session.exec(select(Exercise).where(Exercise.name == clean_name)).first()
-    if not exercise:
-        exercise = Exercise(
-            name=clean_name,
-            muscle_group=str(form.get("muscle_group", "General")).strip() or "General",
-            complementary_muscles=str(form.get("complementary_muscles", "")).strip() or None,
-            machine_type=str(form.get("machine_type", "Discs")),
-            machine_make=str(form.get("machine_make", "")).strip() or None
-        )
-        session.add(exercise)
-        session.flush()
+    if existing_id:
+        exercise = session.get(Exercise, int(existing_id))
+    else:
+        clean_name = str(form.get("exercise_name", "")).strip()
+        if not clean_name: 
+            return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
         
-    we = WorkoutExercise(
-        workout_id=workout_id, 
-        exercise_id=exercise.id, 
-        order_index=len(session.get(Workout, workout_id).exercises) + 1
-    )
-    session.add(we)
-    session.commit()
+        exercise = session.exec(select(Exercise).where(Exercise.name == clean_name)).first()
+        if not exercise:
+            exercise = Exercise(
+                name=clean_name,
+                muscle_group=str(form.get("muscle_group", "General")).strip() or "General",
+                complementary_muscles=str(form.get("complementary_muscles", "")).strip() or None,
+                machine_type=str(form.get("machine_type", "Discs")),
+                machine_make=str(form.get("machine_make", "")).strip() or None
+            )
+            session.add(exercise)
+            session.flush()
+            
+    if exercise:
+        we = WorkoutExercise(
+            workout_id=workout_id, 
+            exercise_id=exercise.id, 
+            order_index=len(session.get(Workout, workout_id).exercises) + 1
+        )
+        session.add(we)
+        session.commit()
     return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
 
 @app.post("/workout-exercises/{we_id}/sets")
@@ -116,20 +121,32 @@ async def log_set(we_id: int, request: Request, session: Session = Depends(get_s
     except (ValueError, TypeError):
         weight = 0.0
         
-    try:
-        reps = int(form.get("reps", 0))
-    except (ValueError, TypeError):
-        reps = 0
-        
-    set_type = str(form.get("set_type", "working")).strip()
+    set_type = str(form.get("set_type", "Failure")).strip()
     
-    pr_flag = is_new_pr(session, we.exercise_id, weight, reps) if set_type == "working" else False
+    if set_type == "Cluster":
+        clusters = form.getlist("cluster_reps")
+        clusters = [c.strip() for c in clusters if c.strip().isdigit()]
+        reps = sum(int(c) for c in clusters)
+        cluster_str = ",".join(clusters)
+        
+        # Calculate PR on the highest single chunk of the cluster
+        max_rep = max((int(c) for c in clusters), default=0)
+        pr_flag = is_new_pr(session, we.exercise_id, weight, max_rep)
+    else:
+        try:
+            reps = int(form.get("reps", 0))
+        except (ValueError, TypeError):
+            reps = 0
+        cluster_str = None
+        pr_flag = is_new_pr(session, we.exercise_id, weight, reps) if set_type == "Failure" else False
+    
     session.add(WorkoutSet(
         workout_exercise_id=we.id, 
         set_number=len(we.sets) + 1, 
         weight=weight, 
         reps=reps, 
-        set_type=set_type, 
+        set_type=set_type,
+        cluster_reps=cluster_str,
         is_pr=pr_flag
     ))
     session.commit()

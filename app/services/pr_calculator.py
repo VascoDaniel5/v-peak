@@ -12,11 +12,25 @@ def is_new_pr(session: Session, exercise_id: int, weight: float, reps: int) -> b
     candidate_1rm = estimate_1rm(weight, reps)
     if candidate_1rm <= 0:
         return False
-    statement = select(WorkoutSet).join(WorkoutExercise).where(WorkoutExercise.exercise_id == exercise_id)
+        
+    statement = (
+        select(WorkoutSet)
+        .join(WorkoutExercise)
+        .where(WorkoutExercise.exercise_id == exercise_id)
+        .where(WorkoutSet.set_type.in_(["Failure", "Cluster"]))
+    )
     existing_sets = session.exec(statement).all()
     if not existing_sets:
         return True
-    best_existing = max(estimate_1rm(s.weight, s.reps) for s in existing_sets)
+        
+    best_existing = 0.0
+    for s in existing_sets:
+        if s.set_type == "Cluster" and s.cluster_reps:
+            m_rep = max((int(c) for c in s.cluster_reps.split(",") if c.isdigit()), default=0)
+            best_existing = max(best_existing, estimate_1rm(s.weight, m_rep))
+        else:
+            best_existing = max(best_existing, estimate_1rm(s.weight, s.reps))
+            
     return candidate_1rm > best_existing
 
 def get_exercise_progress(session: Session, exercise_id: int) -> dict:
@@ -33,10 +47,20 @@ def get_exercise_progress(session: Session, exercise_id: int) -> dict:
     best_1rm, heaviest_weight = 0.0, 0.0
 
     for we, workout in results:
-        working_sets = [s for s in we.sets if s.set_type != "warmup" and s.weight > 0 and s.reps > 0]
+        # Only Failure and Cluster sets count toward working volume
+        working_sets = [s for s in we.sets if s.set_type in ["Failure", "Cluster"] and s.weight > 0 and s.reps > 0]
         if not working_sets:
             continue
-        session_1rm = max(estimate_1rm(s.weight, s.reps) for s in working_sets)
+            
+        session_1rm = 0.0
+        for s in working_sets:
+            if s.set_type == "Cluster" and s.cluster_reps:
+                m_rep = max((int(c) for c in s.cluster_reps.split(",") if c.isdigit()), default=0)
+                session_1rm = max(session_1rm, estimate_1rm(s.weight, m_rep))
+            else:
+                session_1rm = max(session_1rm, estimate_1rm(s.weight, s.reps))
+                
+        # Volume calculates the total sum across all clusters perfectly
         session_volume = round(sum(s.weight * s.reps for s in working_sets), 2)
         session_max_weight = max(s.weight for s in working_sets)
 

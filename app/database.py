@@ -11,10 +11,10 @@ engine = create_engine(
 
 def create_db_and_tables() -> None:
     SQLModel.metadata.create_all(engine)
-    # Fix for Internal Server Errors: if the old database exists without the 'location' column, recreate it
+    # Auto-migration: if the database doesn't have the new cluster_reps column, recreate it automatically
     with Session(engine) as session:
         try:
-            session.exec(text("SELECT location FROM workouts LIMIT 1"))
+            session.exec(text("SELECT cluster_reps FROM sets LIMIT 1"))
         except Exception:
             SQLModel.metadata.drop_all(engine)
             SQLModel.metadata.create_all(engine)
