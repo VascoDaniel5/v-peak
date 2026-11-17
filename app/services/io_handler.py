@@ -1,9 +1,7 @@
 import csv
 import io
-from datetime import datetime, timezone
-from typing import Any
 from sqlmodel import Session, select
-from app.models import Exercise, Workout, WorkoutExercise, WorkoutSet
+from app.models import Workout
 
 def export_workouts_csv(session: Session) -> str:
     output = io.StringIO()

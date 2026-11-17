@@ -17,34 +17,34 @@
       if (this.chartVol) this.chartVol.destroy();
       if (!this.hasData) return;
       
-      const common = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }, y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } } } };
+      const common = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#778DA9' }, grid: { color: 'rgba(119,141,169,0.1)' } }, y: { ticks: { color: '#778DA9' }, grid: { color: 'rgba(119,141,169,0.1)' } } } };
       
       this.chart1rm = new Chart(document.getElementById('oneRmCanvas'), {
-        type: 'line', data: { labels: data.labels, datasets: [{ data: data.est_1rms, borderColor: '#34d399', backgroundColor: 'rgba(52, 211, 153, 0.15)', tension: 0.25, fill: true }] }, options: common
+        type: 'line', data: { labels: data.labels, datasets: [{ data: data.est_1rms, borderColor: '#E0E1DD', backgroundColor: 'rgba(119,141,169,0.2)', tension: 0.25, fill: true }] }, options: common
       });
       
       this.chartVol = new Chart(document.getElementById('volumeCanvas'), {
-        type: 'bar', data: { labels: data.labels, datasets: [{ data: data.volumes, backgroundColor: '#38bdf8', borderRadius: 4 }] }, options: common
+        type: 'bar', data: { labels: data.labels, datasets: [{ data: data.volumes, backgroundColor: '#778DA9', borderRadius: 4 }] }, options: common
       });
     }
-  }" x-init="loadChart()" class="space-y-6">
+  }" x-init="loadChart()" class="space-y-8">
 
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-xl p-5">
-    <div><h1 class="text-xl font-bold">Progress</h1></div>
-    <select x-model="selectedId" @change="loadChart()" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm">
-      {% for ex in exercises %}<option value="{{ ex.id }}">{{ ex.name }} ({{ ex.muscle_group }})</option>{% endfor %}
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-[#778DA9]/30">
+    <div><h1 class="text-3xl font-bold text-[#E0E1DD]">Progress</h1></div>
+    <select x-model="selectedId" @change="loadChart()" class="rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
+      {% for ex in exercises %}<option class="bg-[#0D1B2A]" value="{{ ex.id }}">{{ ex.name }} ({{ ex.muscle_group }})</option>{% endfor %}
     </select>
   </div>
 
-  <div class="grid grid-cols-3 gap-3">
-    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><div class="text-xs text-slate-400">All-Time Est. 1RM</div><div class="text-2xl font-bold text-emerald-400 mt-1" x-text="summary.best_1rm || '—'"></div></div>
-    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><div class="text-xs text-slate-400">Heaviest Weight</div><div class="text-2xl font-bold text-slate-100 mt-1" x-text="summary.heaviest_weight || '—'"></div></div>
-    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><div class="text-xs text-slate-400">Sessions Logged</div><div class="text-2xl font-bold text-sky-400 mt-1" x-text="summary.total_sessions"></div></div>
+  <div class="grid grid-cols-3 gap-4">
+    <div class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-5"><div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">All-Time Est. 1RM</div><div class="text-2xl font-bold text-[#E0E1DD] mt-1" x-text="summary.best_1rm || '—'"></div></div>
+    <div class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-5"><div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Heaviest Weight</div><div class="text-2xl font-bold text-[#E0E1DD] mt-1" x-text="summary.heaviest_weight || '—'"></div></div>
+    <div class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-5"><div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Sessions Logged</div><div class="text-2xl font-bold text-[#E0E1DD] mt-1" x-text="summary.total_sessions"></div></div>
   </div>
 
   <div x-show="hasData" class="space-y-6">
-    <section class="bg-slate-900 border border-slate-800 rounded-xl p-5"><h2 class="text-sm font-semibold text-slate-300 mb-3">Est. 1RM Over Time</h2><div class="h-64"><canvas id="oneRmCanvas"></canvas></div></section>
-    <section class="bg-slate-900 border border-slate-800 rounded-xl p-5"><h2 class="text-sm font-semibold text-slate-300 mb-3">Session Volume</h2><div class="h-64"><canvas id="volumeCanvas"></canvas></div></section>
+    <section class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-5"><h2 class="text-xs font-bold uppercase tracking-wider text-[#778DA9] mb-4">Est. 1RM Over Time</h2><div class="h-64"><canvas id="oneRmCanvas"></canvas></div></section>
+    <section class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-5"><h2 class="text-xs font-bold uppercase tracking-wider text-[#778DA9] mb-4">Session Volume</h2><div class="h-64"><canvas id="volumeCanvas"></canvas></div></section>
   </div>
 </div>
 {% endblock %}

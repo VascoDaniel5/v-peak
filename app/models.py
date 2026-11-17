@@ -11,9 +11,9 @@ class Exercise(SQLModel, table=True):
     name: str = Field(index=True, unique=True)
     muscle_group: str = Field(default="General")
     complementary_muscles: Optional[str] = Field(default=None)
-    machine_type: str = Field(default="Discs")  # Discs, Bricks, Bodyweight, etc.
+    machine_type: str = Field(default="Discs")  
     machine_make: Optional[str] = Field(default=None)
-    equipment: str = Field(default="Barbell")   # Legacy field to prevent code breaks
+    equipment: str = Field(default="Barbell")   
     
     workout_exercises: List["WorkoutExercise"] = Relationship(back_populates="exercise")
 
