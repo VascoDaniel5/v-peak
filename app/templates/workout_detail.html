@@ -1,18 +1,23 @@
 {% extends "base.html" %}
 {% block title %}{{ workout.title }} — LiftLog{% endblock %}
 {% block content %}
-<div class="space-y-8">
-  
+<div class="space-y-8" x-data="{ editMode: {{ 'true' if edit_mode else 'false' }} }">
+
+  <!-- Workout Header -->
   <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-5 pb-6 border-b border-[#778DA9]/30">
     <div>
-      <a href="/" class="text-xs font-bold uppercase tracking-wider text-[#778DA9] hover:text-[#E0E1DD] transition">&larr; Back to Log</a>
-      <h1 class="text-3xl font-bold mt-2 text-[#E0E1DD]">{{ workout.title }}</h1>
+      <a href="/" class="text-xs font-bold uppercase tracking-wider text-[#778DA9] hover:text-[#E0E1DD] transition">&larr; Back to Dashboard</a>
+      <div class="flex items-center gap-3 mt-2">
+        <h1 class="text-3xl font-bold text-[#E0E1DD]">{{ workout.title }}</h1>
+        <span x-show="!editMode" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#778DA9]/20 text-[#778DA9]">View Mode</span>
+        <span x-show="editMode" x-cloak class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#E0E1DD] text-[#0D1B2A]">Editing</span>
+      </div>
       <p class="text-sm text-[#778DA9] mt-1.5">
-        {{ workout.started_at.strftime("%B %d, %Y at %H:%M") }} &bull; 
-        <span class="text-[#E0E1DD]">{{ workout.location }}</span> &bull; 
+        {{ workout.started_at.strftime("%B %d, %Y at %H:%M") }} &bull;
+        <span class="text-[#E0E1DD]">{{ workout.location }}</span> &bull;
         {{ workout.duration_minutes }} mins
       </p>
-      
+
       <div class="flex gap-4 mt-4 text-xs text-[#E0E1DD]">
         {% if workout.bodyweight %}<div class="bg-[#778DA9]/20 px-2 py-1 rounded"><span class="text-[#778DA9] font-bold mr-1">BW:</span>{{ workout.bodyweight }}</div>{% endif %}
         {% if workout.bpm_avg %}<div class="bg-[#778DA9]/20 px-2 py-1 rounded"><span class="text-[#778DA9] font-bold mr-1">AVG:</span>{{ workout.bpm_avg }}</div>{% endif %}
@@ -22,26 +27,55 @@
         <div class="mt-4 text-sm text-[#E0E1DD] italic border-l-2 border-[#778DA9] pl-4 py-1">{{ workout.notes }}</div>
       {% endif %}
     </div>
-    
-    <form action="/workouts/{{ workout.id }}/delete" method="post" onsubmit="return confirm('Delete this entire workout?');">
-      <button type="submit" class="px-4 py-2 rounded-md border border-red-900/50 text-red-400 hover:bg-red-900/30 text-xs font-bold uppercase transition cursor-pointer">Delete Session</button>
-    </form>
+
+    <!-- Header Mode Actions -->
+    <div class="flex flex-wrap items-center gap-2 self-start">
+      <!-- View Mode: Edit Workout Button -->
+      <button type="button" x-show="!editMode" @click="editMode = true"
+        class="px-4 py-2 rounded-md bg-[#778DA9] hover:bg-[#E0E1DD] text-[#0D1B2A] text-xs font-bold uppercase transition cursor-pointer">
+        Edit Workout
+      </button>
+
+      <!-- Collapse All (available in both View and Edit Mode) -->
+      <button type="button" @click="$dispatch('collapse-all')"
+        class="px-4 py-2 rounded-md border border-[#778DA9]/50 hover:border-[#E0E1DD] text-[#778DA9] hover:text-[#E0E1DD] text-xs font-bold uppercase transition cursor-pointer">
+        Collapse All
+      </button>
+
+      <!-- Edit Mode: Delete Session -->
+      <form x-show="editMode" x-cloak action="/workouts/{{ workout.id }}/delete" method="post" onsubmit="return confirm('Delete this entire workout?');">
+        <button type="submit" class="px-4 py-2 rounded-md border border-red-900/50 text-red-400 hover:bg-red-900/30 text-xs font-bold uppercase transition cursor-pointer">Delete Session</button>
+      </form>
+    </div>
   </div>
 
-  <section class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-5 shadow-lg shadow-[#000000]/20" x-data="{ showNew: false }">
-    <h3 class="text-xs font-bold uppercase tracking-wider mb-4 text-[#778DA9]">Add an Exercise</h3>
-    
+  <!-- Add an Exercise + Action Bar (Edit Mode Only) -->
+  <section x-show="editMode" x-cloak class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-5 shadow-lg shadow-[#000000]/20 space-y-4" x-data="{ showNew: false }">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-[#778DA9]">Add an Exercise</h3>
+      <div class="flex items-center gap-2">
+        <button type="button" @click="$dispatch('collapse-all')"
+          class="px-3.5 py-1.5 rounded-md bg-transparent border border-[#778DA9]/40 hover:border-[#E0E1DD] text-[#778DA9] hover:text-[#E0E1DD] text-xs font-bold uppercase transition cursor-pointer">
+          Collapse All
+        </button>
+        <a href="/"
+          class="px-4 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-[#0D1B2A] text-xs font-bold uppercase transition cursor-pointer">
+          Save Workout
+        </a>
+      </div>
+    </div>
+
     <form x-show="!showNew" action="/workouts/{{ workout.id }}/exercises" method="post" class="flex flex-col sm:flex-row gap-3">
-        <select name="existing_exercise_id" class="flex-1 rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]" required>
-            <option value="" disabled selected class="bg-[#0D1B2A] text-[#778DA9]">Select an existing exercise...</option>
-            {% for ex in all_exercises %}
-            <option value="{{ ex.id }}" class="bg-[#0D1B2A]">
-              {{ ex.name }} — {{ ex.machine_type }}{% if ex.machine_make %} ({{ ex.machine_make }}){% endif %} [{{ ex.muscle_group }}]
-            </option>
-            {% endfor %}
-        </select>
-        <button type="submit" class="px-5 py-2.5 rounded-md bg-[#778DA9]/20 border border-[#778DA9] hover:bg-[#778DA9] text-[#E0E1DD] hover:text-[#0D1B2A] font-bold text-sm transition cursor-pointer">Add to Session</button>
-        <button type="button" @click="showNew = true" class="px-5 py-2.5 rounded-md bg-transparent border border-[#778DA9]/40 hover:border-[#E0E1DD] text-[#778DA9] hover:text-[#E0E1DD] font-bold text-sm transition cursor-pointer">New</button>
+      <select name="existing_exercise_id" class="flex-1 rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]" required>
+        <option value="" disabled selected class="bg-[#0D1B2A] text-[#778DA9]">Select an existing exercise...</option>
+        {% for ex in all_exercises %}
+        <option value="{{ ex.id }}" class="bg-[#0D1B2A]">
+          {{ ex.name }} — {{ ex.machine_type }}{% if ex.machine_make %} ({{ ex.machine_make }}){% endif %} [{{ ex.muscle_group }}]
+        </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="px-5 py-2.5 rounded-md bg-[#778DA9]/20 border border-[#778DA9] hover:bg-[#778DA9] text-[#E0E1DD] hover:text-[#0D1B2A] font-bold text-sm transition cursor-pointer">Add to Session</button>
+      <button type="button" @click="showNew = true" class="px-5 py-2.5 rounded-md bg-transparent border border-[#778DA9]/40 hover:border-[#E0E1DD] text-[#778DA9] hover:text-[#E0E1DD] font-bold text-sm transition cursor-pointer">New</button>
     </form>
 
     <form x-show="showNew" x-cloak action="/workouts/{{ workout.id }}/exercises" method="post" class="space-y-4">
@@ -49,7 +83,7 @@
         <input type="text" name="exercise_name" placeholder="Exercise Name" required class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
         <input type="text" name="muscle_group" placeholder="Main Target (e.g. Chest)" required class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
         <input type="text" name="complementary_muscles" placeholder="Comp. Muscles (e.g. Triceps)" class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
-        
+
         <select name="machine_type" required class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
           <option class="bg-[#0D1B2A]" value="Discs">Discs / Plates</option>
           <option class="bg-[#0D1B2A]" value="Bricks">Bricks / Selectorized</option>
@@ -60,21 +94,28 @@
 
         <input type="text" name="machine_make" placeholder="Machine Make (e.g. Life Fitness)" class="w-full sm:col-span-2 rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
       </div>
-      
+
       <div class="flex gap-3">
-          <button type="submit" class="flex-1 py-2.5 rounded-md bg-[#778DA9]/20 border border-[#778DA9] hover:bg-[#778DA9] text-[#E0E1DD] hover:text-[#0D1B2A] font-bold text-sm transition cursor-pointer">+ Create & Add to Session</button>
-          <button type="button" @click="showNew = false" class="px-5 py-2.5 rounded-md bg-transparent border border-[#778DA9]/40 hover:border-[#E0E1DD] text-[#778DA9] hover:text-[#E0E1DD] font-bold text-sm transition cursor-pointer">Cancel</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-md bg-[#778DA9]/20 border border-[#778DA9] hover:bg-[#778DA9] text-[#E0E1DD] hover:text-[#0D1B2A] font-bold text-sm transition cursor-pointer">+ Create & Add to Session</button>
+        <button type="button" @click="showNew = false" class="px-5 py-2.5 rounded-md bg-transparent border border-[#778DA9]/40 hover:border-[#E0E1DD] text-[#778DA9] hover:text-[#E0E1DD] font-bold text-sm transition cursor-pointer">Cancel</button>
       </div>
     </form>
   </section>
 
+  <!-- Exercise Cards (All Collapsed by Default) -->
   {% for we in workout_exercises %}
-    <!-- Added x-data="{ expanded: true }" to track collapse state -->
-    <section class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-5 shadow-lg shadow-[#000000]/20" x-data="{ expanded: true }">
-      
+    <section
+      class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-5 shadow-lg shadow-[#000000]/20"
+      x-data="exerciseCard('{{ we.id }}')"
+      @collapse-all.window="expanded = false"
+    >
+      <!-- Collapsible Header -->
       <div class="flex justify-between items-center cursor-pointer select-none" @click="expanded = !expanded">
         <div>
-          <h2 class="text-xl font-bold text-[#E0E1DD]">{{ we.exercise.name }}</h2>
+          <div class="flex items-center gap-3">
+            <h2 class="text-xl font-bold text-[#E0E1DD]">{{ we.exercise.name }}</h2>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#778DA9]/20 text-[#E0E1DD]" x-text="sets.length + (sets.length === 1 ? ' set' : ' sets')"></span>
+          </div>
           <span class="text-[11px] uppercase font-bold tracking-wider text-[#778DA9] flex flex-wrap gap-2 items-center mt-1.5">
             <span><strong class="text-[#E0E1DD]">Target:</strong> {{ we.exercise.muscle_group }}</span>
             {% if we.exercise.complementary_muscles %}&bull; <span><strong class="text-[#E0E1DD]">Comp:</strong> {{ we.exercise.complementary_muscles }}</span>{% endif %}
@@ -82,102 +123,218 @@
             {% if we.exercise.machine_make %}&bull; <span>{{ we.exercise.machine_make }}</span>{% endif %}
           </span>
         </div>
-        <svg :class="{'rotate-180': expanded}" class="w-6 h-6 text-[#778DA9] transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+        <svg :class="{'rotate-180': expanded}" class="w-6 h-6 text-[#778DA9] transition-transform duration-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
       </div>
-      
+
+      <!-- Expanded Body -->
       <div x-show="expanded" class="mt-5 space-y-5" x-cloak>
-          {% if we.sets %}
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm text-left">
-                <thead class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9] border-b border-[#778DA9]/30">
-                  <tr><th class="py-2.5 pr-3">Set</th><th class="py-2.5 px-3">Type</th><th class="py-2.5 px-3">Weight</th><th class="py-2.5 px-3">Reps</th><th class="py-2.5 px-3">Est 1RM</th><th class="py-2.5 pl-3 text-right">Action</th></tr>
-                </thead>
-                <tbody class="divide-y divide-[#778DA9]/20" x-data="{ editId: null }">
-                  {% for s in we.sets %}
+        <!-- Sets Table -->
+        <template x-if="sets.length > 0">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9] border-b border-[#778DA9]/30">
+                <tr>
+                  <th class="py-2.5 pr-3">Set</th>
+                  <th class="py-2.5 px-3">Type</th>
+                  <th class="py-2.5 px-3">Weight</th>
+                  <th class="py-2.5 px-3">Reps</th>
+                  <th class="py-2.5 px-3">Est 1RM</th>
+                  <th x-show="editMode" class="py-2.5 pl-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#778DA9]/20">
+                <template x-for="s in sets" :key="s.id">
+                  <tr>
                     <!-- View Row -->
-                    <tr x-show="editId !== {{ s.id }}">
-                      <td class="py-3 pr-3 font-mono text-[#E0E1DD]">{{ s.set_number }}</td>
-                      <td class="py-3 px-3"><span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-[#778DA9]/20 text-[#E0E1DD]">{{ s.set_type }}</span></td>
-                      <td class="py-3 px-3 font-bold text-[#E0E1DD]">{{ s.weight }}</td>
-                      <td class="py-3 px-3 text-[#E0E1DD]">
-                          {% if s.set_type == 'Cluster' %}
-                              {{ s.cluster_reps.replace(',', ' - ') }} <span class="text-[10px] text-[#778DA9] ml-1">({{ s.reps }} total)</span>
-                          {% else %}
-                              {{ s.reps }}
-                          {% endif %}
+                    <template x-if="editId !== s.id">
+                      <td colspan="6" class="p-0">
+                        <table class="w-full text-sm text-left">
+                          <tr>
+                            <td class="py-3 pr-3 font-mono text-[#E0E1DD] w-12" x-text="s.set_number"></td>
+                            <td class="py-3 px-3 w-24">
+                              <span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-[#778DA9]/20 text-[#E0E1DD]" x-text="s.set_type"></span>
+                            </td>
+                            <td class="py-3 px-3 font-bold text-[#E0E1DD] w-20" x-text="s.weight"></td>
+                            <td class="py-3 px-3 text-[#E0E1DD]">
+                              <template x-if="s.set_type === 'Cluster'">
+                                <span>
+                                  <span x-text="s.cluster_reps.split(',').join(' - ')"></span>
+                                  <span class="text-[10px] text-[#778DA9] ml-1" x-text="'(' + s.reps + ' total)'"></span>
+                                </span>
+                              </template>
+                              <template x-if="s.set_type !== 'Cluster'">
+                                <span x-text="s.reps"></span>
+                              </template>
+                            </td>
+                            <td class="py-3 px-3 text-[#778DA9] w-28">
+                              <span x-text="s.est_1rm !== null ? s.est_1rm : '—'"></span>
+                              <span x-show="s.is_pr" class="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#E0E1DD] text-[#0D1B2A]">PR</span>
+                            </td>
+                            <td x-show="editMode" class="py-3 pl-3 text-right whitespace-nowrap w-24">
+                              <button type="button" @click="startEdit(s)" class="text-[10px] font-bold uppercase text-[#778DA9] hover:text-[#E0E1DD] transition cursor-pointer mr-3">Edit</button>
+                              <button type="button" @click="deleteSet(s.id)" class="text-[10px] font-bold uppercase text-red-400 hover:text-red-300 transition cursor-pointer">Del</button>
+                            </td>
+                          </tr>
+                        </table>
                       </td>
-                      <td class="py-3 px-3 text-[#778DA9]">
-                          {% if s.set_type in ['Failure', 'Cluster'] %}
-                              {{ estimate_1rm(s.weight, (s.cluster_reps.split(',')|map('int')|max) if s.set_type == 'Cluster' else s.reps) }}
-                              {% if s.is_pr %}<span class="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#E0E1DD] text-[#0D1B2A]">PR</span>{% endif %}
-                          {% else %}
-                              —
-                          {% endif %}
-                      </td>
-                      <td class="py-3 pl-3 text-right whitespace-nowrap">
-                        <button type="button" @click="editId = {{ s.id }}" class="text-[10px] font-bold uppercase text-[#778DA9] hover:text-[#E0E1DD] transition cursor-pointer mr-3">Edit</button>
-                        <form action="/sets/{{ s.id }}/delete" method="post" class="inline"><button type="submit" class="text-[10px] font-bold uppercase text-red-400 hover:text-red-300 transition cursor-pointer">Del</button></form>
-                      </td>
-                    </tr>
-                    <!-- Edit Row -->
-                    <tr x-show="editId === {{ s.id }}" x-cloak>
+                    </template>
+
+                    <!-- Inline Edit Row -->
+                    <template x-if="editId === s.id">
                       <td colspan="6" class="py-3">
-                        <form action="/sets/{{ s.id }}/edit" method="post" x-data="{ editType: '{{ s.set_type }}' }" class="flex flex-wrap items-center gap-2 bg-[#778DA9]/10 p-2 rounded-lg border border-[#778DA9]/30">
-                            <input type="number" step="0.25" name="weight" value="{{ s.weight }}" required class="w-16 rounded-md bg-[#0D1B2A] border border-[#778DA9]/40 px-2 py-1.5 text-xs focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
-                            
-                            <input x-show="editType !== 'Cluster'" type="number" name="reps" value="{{ s.reps }}" class="w-16 rounded-md bg-[#0D1B2A] border border-[#778DA9]/40 px-2 py-1.5 text-xs focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
-                            
-                            <input x-show="editType === 'Cluster'" type="text" name="cluster_reps" value="{{ s.cluster_reps if s.cluster_reps else '' }}" placeholder="2,2,2" class="w-20 rounded-md bg-[#0D1B2A] border border-[#778DA9]/40 px-2 py-1.5 text-xs focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
-                            
-                            <select x-model="editType" name="set_type" class="w-24 rounded-md bg-[#0D1B2A] border border-[#778DA9]/40 px-2 py-1.5 text-xs focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
-                                <option value="Warmup">Warmup</option>
-                                <option value="Feeder">Feeder</option>
-                                <option value="Failure">Failure</option>
-                                <option value="Cluster">Cluster</option>
-                            </select>
-                            
-                            <button type="submit" class="px-3 py-1.5 rounded-md bg-[#778DA9] hover:bg-[#E0E1DD] text-[#0D1B2A] font-bold text-xs transition cursor-pointer">Save</button>
-                            <button type="button" @click="editId = null" class="px-3 py-1.5 rounded-md bg-transparent border border-[#778DA9]/40 hover:border-[#E0E1DD] text-[#778DA9] font-bold text-xs transition cursor-pointer">Cancel</button>
+                        <form @submit.prevent="saveEdit(s.id)" class="flex flex-wrap items-center gap-2 bg-[#778DA9]/10 p-2 rounded-lg border border-[#778DA9]/30">
+                          <input type="number" step="0.25" x-model="editForm.weight" required class="w-16 rounded-md bg-[#0D1B2A] border border-[#778DA9]/40 px-2 py-1.5 text-xs focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
+
+                          <input x-show="editForm.set_type !== 'Cluster'" type="number" x-model="editForm.reps" class="w-16 rounded-md bg-[#0D1B2A] border border-[#778DA9]/40 px-2 py-1.5 text-xs focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
+
+                          <input x-show="editForm.set_type === 'Cluster'" type="text" x-model="editForm.cluster_reps" placeholder="2,2,2" class="w-24 rounded-md bg-[#0D1B2A] border border-[#778DA9]/40 px-2 py-1.5 text-xs focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
+
+                          <select x-model="editForm.set_type" class="w-24 rounded-md bg-[#0D1B2A] border border-[#778DA9]/40 px-2 py-1.5 text-xs focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
+                            <option value="Warmup">Warmup</option>
+                            <option value="Feeder">Feeder</option>
+                            <option value="Failure">Failure</option>
+                            <option value="Cluster">Cluster</option>
+                          </select>
+
+                          <button type="submit" class="px-3 py-1.5 rounded-md bg-[#778DA9] hover:bg-[#E0E1DD] text-[#0D1B2A] font-bold text-xs transition cursor-pointer">Save</button>
+                          <button type="button" @click="editId = null" class="px-3 py-1.5 rounded-md bg-transparent border border-[#778DA9]/40 hover:border-[#E0E1DD] text-[#778DA9] font-bold text-xs transition cursor-pointer">Cancel</button>
                         </form>
                       </td>
-                    </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-          {% endif %}
-          
-          <form action="/workout-exercises/{{ we.id }}/sets" method="post" x-data="{ type: 'Failure', numClusters: 2 }" class="space-y-4 pt-4 border-t border-[#778DA9]/30">
-            
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <input type="number" step="0.25" name="weight" placeholder="Weight" required class="rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
-                
-                <input x-show="type !== 'Cluster'" type="number" name="reps" placeholder="Reps" :required="type !== 'Cluster'" class="rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
-                
-                <div x-show="type === 'Cluster'" class="flex items-center gap-2" x-cloak>
-                    <input type="number" x-model.number="numClusters" min="2" max="10" class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2 text-sm focus:outline-none focus:border-[#E0E1DD]">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Clusters</span>
-                </div>
-
-                <select x-model="type" name="set_type" class="rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
-                    <option class="bg-[#0D1B2A]" value="Warmup">Warmup</option>
-                    <option class="bg-[#0D1B2A]" value="Feeder">Feeder</option>
-                    <option class="bg-[#0D1B2A]" value="Failure">Failure</option>
-                    <option class="bg-[#0D1B2A]" value="Cluster">Cluster</option>
-                </select>
-                
-                <button type="submit" class="rounded-md bg-[#778DA9] hover:bg-[#E0E1DD] text-[#0D1B2A] font-bold text-sm py-2 transition cursor-pointer">Log Set</button>
-            </div>
-
-            <div x-show="type === 'Cluster'" x-cloak class="flex flex-wrap gap-2 p-3 bg-[#778DA9]/10 rounded-md border border-[#778DA9]/30">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9] w-full mb-1">Reps per Cluster</div>
-                <template x-for="i in numClusters" :key="i">
-                    <input type="number" name="cluster_reps" placeholder="Reps" :required="type === 'Cluster'" class="w-16 rounded-md bg-transparent border border-[#778DA9]/40 px-2 py-1.5 text-sm text-center focus:outline-none focus:border-[#E0E1DD]">
+                    </template>
+                  </tr>
                 </template>
+              </tbody>
+            </table>
+          </div>
+        </template>
+
+        <template x-if="sets.length === 0">
+          <p class="text-xs text-[#778DA9] italic">No sets logged yet.</p>
+        </template>
+
+        <!-- Async Log Set Form (Edit Mode Only) -->
+        <form x-show="editMode" @submit.prevent="logSet()" class="space-y-4 pt-4 border-t border-[#778DA9]/30">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <input type="number" step="0.25" x-model="newSet.weight" placeholder="Weight" required class="rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
+
+            <input x-show="newSet.set_type !== 'Cluster'" type="number" x-model="newSet.reps" placeholder="Reps" :required="newSet.set_type !== 'Cluster'" class="rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
+
+            <div x-show="newSet.set_type === 'Cluster'" class="flex items-center gap-2" x-cloak>
+              <input type="number" x-model.number="newSet.numClusters" @input="syncClusters()" min="2" max="10" class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2 text-sm focus:outline-none focus:border-[#E0E1DD]">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Clusters</span>
             </div>
-          </form>
+
+            <select x-model="newSet.set_type" class="rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
+              <option class="bg-[#0D1B2A]" value="Warmup">Warmup</option>
+              <option class="bg-[#0D1B2A]" value="Feeder">Feeder</option>
+              <option class="bg-[#0D1B2A]" value="Failure">Failure</option>
+              <option class="bg-[#0D1B2A]" value="Cluster">Cluster</option>
+            </select>
+
+            <button type="submit" :disabled="saving" class="rounded-md bg-[#778DA9] hover:bg-[#E0E1DD] text-[#0D1B2A] font-bold text-sm py-2 transition cursor-pointer disabled:opacity-50">
+              <span x-text="saving ? 'Logging...' : 'Log Set'"></span>
+            </button>
+          </div>
+
+          <div x-show="newSet.set_type === 'Cluster'" x-cloak class="flex flex-wrap gap-2 p-3 bg-[#778DA9]/10 rounded-md border border-[#778DA9]/30">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9] w-full mb-1">Reps per Cluster</div>
+            <template x-for="(val, idx) in newSet.clusterReps" :key="idx">
+              <input type="number" x-model="newSet.clusterReps[idx]" placeholder="Reps" :required="newSet.set_type === 'Cluster'" class="w-16 rounded-md bg-transparent border border-[#778DA9]/40 px-2 py-1.5 text-sm text-center focus:outline-none focus:border-[#E0E1DD]">
+            </template>
+          </div>
+        </form>
       </div>
     </section>
   {% endfor %}
+
+  <!-- Bottom Save Bar (Edit Mode Only) -->
+  <div x-show="editMode" x-cloak class="flex justify-end gap-3 pt-4 border-t border-[#778DA9]/30">
+    <button type="button" @click="$dispatch('collapse-all')"
+      class="px-5 py-2.5 rounded-md border border-[#778DA9]/40 hover:border-[#E0E1DD] text-[#778DA9] hover:text-[#E0E1DD] font-bold text-sm transition cursor-pointer">
+      Collapse All
+    </button>
+    <a href="/"
+      class="px-6 py-2.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-[#0D1B2A] font-bold text-sm transition cursor-pointer">
+      Save Workout & Return Home
+    </a>
+  </div>
 </div>
+
+<script>
+  window.WORKOUT_SETS = {{ sets_by_we_json | safe }};
+
+  function exerciseCard(weId) {
+    return {
+      expanded: false,
+      saving: false,
+      sets: window.WORKOUT_SETS[weId] || [],
+      editId: null,
+      editForm: { weight: '', reps: '', set_type: 'Failure', cluster_reps: '' },
+      newSet: { weight: '', reps: '', set_type: 'Failure', numClusters: 2, clusterReps: ['', ''] },
+
+      syncClusters() {
+        const count = Math.max(2, Math.min(10, parseInt(this.newSet.numClusters) || 2));
+        while (this.newSet.clusterReps.length < count) this.newSet.clusterReps.push('');
+        while (this.newSet.clusterReps.length > count) this.newSet.clusterReps.pop();
+      },
+
+      async logSet() {
+        this.saving = true;
+        try {
+          const res = await fetch(`/api/workout-exercises/${weId}/sets`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              weight: this.newSet.weight,
+              reps: this.newSet.reps,
+              set_type: this.newSet.set_type,
+              cluster_reps: this.newSet.clusterReps,
+            }),
+          });
+          if (res.ok) {
+            const created = await res.json();
+            this.sets.push(created);
+            // Keep weight pre-filled for faster consecutive sets; clear reps
+            this.newSet.reps = '';
+            this.newSet.clusterReps = this.newSet.clusterReps.map(() => '');
+          }
+        } finally {
+          this.saving = false;
+        }
+      },
+
+      startEdit(s) {
+        this.editId = s.id;
+        this.editForm = {
+          weight: s.weight,
+          reps: s.reps,
+          set_type: s.set_type,
+          cluster_reps: s.cluster_reps || '',
+        };
+      },
+
+      async saveEdit(setId) {
+        const res = await fetch(`/api/sets/${setId}/edit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(this.editForm),
+        });
+        if (res.ok) {
+          const updated = await res.json();
+          const idx = this.sets.findIndex(item => item.id === setId);
+          if (idx !== -1) this.sets.splice(idx, 1, updated);
+          this.editId = null;
+        }
+      },
+
+      async deleteSet(setId) {
+        const res = await fetch(`/api/sets/${setId}`, { method: 'DELETE' });
+        if (res.ok) {
+          const data = await res.json();
+          this.sets = data.sets;
+        }
+      },
+    };
+  }
+</script>
 {% endblock %}

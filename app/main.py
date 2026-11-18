@@ -7,7 +7,7 @@ from typing import Optional
 from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, select, func
 
@@ -30,6 +30,27 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title="LiftLog", lifespan=lifespan)
+
+
+def serialize_set(s: WorkoutSet) -> dict:
+    if s.set_type == "Cluster" and s.cluster_reps:
+        max_rep = max((int(c) for c in s.cluster_reps.split(",") if c.isdigit()), default=0)
+        est = estimate_1rm(s.weight, max_rep)
+    elif s.set_type == "Failure":
+        est = estimate_1rm(s.weight, s.reps)
+    else:
+        est = None
+    return {
+        "id": s.id,
+        "set_number": s.set_number,
+        "weight": s.weight,
+        "reps": s.reps,
+        "set_type": s.set_type,
+        "cluster_reps": s.cluster_reps or "",
+        "is_pr": s.is_pr,
+        "est_1rm": est,
+    }
+
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, session: Session = Depends(get_session)):
@@ -73,7 +94,6 @@ def exercises_page(
     exercises = session.exec(query).all()
     all_muscles = session.exec(select(Exercise.muscle_group).distinct()).all()
 
-    # Group exercises by name (case-insensitive)
     grouped: OrderedDict[str, dict] = OrderedDict()
     for ex in exercises:
         key = ex.name.strip().lower()
@@ -123,7 +143,6 @@ def exercise_detail(exercise_id: int, request: Request, session: Session = Depen
     if not exercise:
         raise HTTPException(status_code=404, detail="Exercise not found")
 
-    # Fetch all variants sharing the same name (case-insensitive)
     variants = session.exec(
         select(Exercise)
         .where(func.lower(Exercise.name) == exercise.name.strip().lower())
@@ -158,7 +177,6 @@ async def edit_exercise(exercise_id: int, request: Request, session: Session = D
     exercise.machine_type = str(form.get("machine_type", "Discs")).strip() or "Discs"
     exercise.machine_make = str(form.get("machine_make", "")).strip() or None
 
-    # Updating this Exercise row automatically updates all linked WorkoutExercise logs
     session.add(exercise)
     session.commit()
     return RedirectResponse(url=f"/exercises/{exercise.id}", status_code=303)
@@ -198,17 +216,27 @@ async def create_workout(request: Request, session: Session = Depends(get_sessio
     )
     session.add(workout)
     session.commit()
-    return RedirectResponse(url=f"/workouts/{workout.id}", status_code=303)
+    # Open newly created workouts directly in Edit Mode
+    return RedirectResponse(url=f"/workouts/{workout.id}?edit=1", status_code=303)
 
 @app.get("/workouts/{workout_id}", response_class=HTMLResponse)
-def workout_detail(workout_id: int, request: Request, session: Session = Depends(get_session)):
+def workout_detail(
+    workout_id: int,
+    request: Request,
+    edit: bool = False,
+    session: Session = Depends(get_session),
+):
     workout = session.get(Workout, workout_id)
     if not workout:
         raise HTTPException(status_code=404)
     all_exercises = session.exec(select(Exercise).order_by(Exercise.name, Exercise.machine_type)).all()
     sorted_we = sorted(workout.exercises, key=lambda e: e.order_index)
+
+    sets_by_we = {}
     for we in sorted_we:
         we.sets.sort(key=lambda s: s.set_number)
+        sets_by_we[str(we.id)] = [serialize_set(s) for s in we.sets]
+
     return templates.TemplateResponse(
         request=request,
         name="workout_detail.html",
@@ -216,7 +244,8 @@ def workout_detail(workout_id: int, request: Request, session: Session = Depends
             "workout": workout,
             "workout_exercises": sorted_we,
             "all_exercises": all_exercises,
-            "estimate_1rm": estimate_1rm,
+            "edit_mode": edit,
+            "sets_by_we_json": json.dumps(sets_by_we),
         },
     )
 
@@ -230,12 +259,11 @@ async def add_exercise_to_workout(workout_id: int, request: Request, session: Se
     else:
         clean_name = str(form.get("exercise_name", "")).strip()
         if not clean_name:
-            return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
+            return RedirectResponse(url=f"/workouts/{workout_id}?edit=1", status_code=303)
 
         m_type = str(form.get("machine_type", "Discs")).strip()
         m_make = str(form.get("machine_make", "")).strip() or None
 
-        # Only reuse an existing exercise if name, machine_type, and machine_make all match
         exercise = session.exec(
             select(Exercise)
             .where(func.lower(Exercise.name) == clean_name.lower())
@@ -262,38 +290,40 @@ async def add_exercise_to_workout(workout_id: int, request: Request, session: Se
         )
         session.add(we)
         session.commit()
-    return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
+    return RedirectResponse(url=f"/workouts/{workout_id}?edit=1", status_code=303)
 
-@app.post("/workout-exercises/{we_id}/sets")
-async def log_set(we_id: int, request: Request, session: Session = Depends(get_session)):
-    form = await request.form()
+# --- Async JSON Endpoints for Set Management (No Page Reload) ---
+
+@app.post("/api/workout-exercises/{we_id}/sets")
+async def api_log_set(we_id: int, request: Request, session: Session = Depends(get_session)):
     we = session.get(WorkoutExercise, we_id)
     if not we:
-        return RedirectResponse(url="/", status_code=303)
+        raise HTTPException(status_code=404, detail="Workout exercise not found")
 
+    data = await request.json()
     try:
-        weight = float(form.get("weight", 0.0))
+        weight = float(data.get("weight", 0.0))
     except (ValueError, TypeError):
         weight = 0.0
 
-    set_type = str(form.get("set_type", "Failure")).strip()
+    set_type = str(data.get("set_type", "Failure")).strip()
 
     if set_type == "Cluster":
-        clusters = form.getlist("cluster_reps")
-        clusters = [c.strip() for c in clusters if c.strip().isdigit()]
+        raw_clusters = data.get("cluster_reps", [])
+        clusters = [str(c).strip() for c in raw_clusters if str(c).strip().isdigit()]
         reps = sum(int(c) for c in clusters)
         cluster_str = ",".join(clusters)
         max_rep = max((int(c) for c in clusters), default=0)
         pr_flag = is_new_pr(session, we.exercise_id, weight, max_rep)
     else:
         try:
-            reps = int(form.get("reps", 0))
+            reps = int(data.get("reps", 0))
         except (ValueError, TypeError):
             reps = 0
         cluster_str = None
         pr_flag = is_new_pr(session, we.exercise_id, weight, reps) if set_type == "Failure" else False
 
-    session.add(WorkoutSet(
+    new_set = WorkoutSet(
         workout_exercise_id=we.id,
         set_number=len(we.sets) + 1,
         weight=weight,
@@ -301,26 +331,28 @@ async def log_set(we_id: int, request: Request, session: Session = Depends(get_s
         set_type=set_type,
         cluster_reps=cluster_str,
         is_pr=pr_flag,
-    ))
+    )
+    session.add(new_set)
     session.commit()
-    return RedirectResponse(url=f"/workouts/{we.workout_id}", status_code=303)
+    session.refresh(new_set)
+    return JSONResponse(serialize_set(new_set))
 
-@app.post("/sets/{set_id}/edit")
-async def edit_set(set_id: int, request: Request, session: Session = Depends(get_session)):
-    form = await request.form()
+@app.post("/api/sets/{set_id}/edit")
+async def api_edit_set(set_id: int, request: Request, session: Session = Depends(get_session)):
     workout_set = session.get(WorkoutSet, set_id)
     if not workout_set:
-        return RedirectResponse(url="/", status_code=303)
+        raise HTTPException(status_code=404, detail="Set not found")
 
+    data = await request.json()
     try:
-        weight = float(form.get("weight", 0.0))
+        weight = float(data.get("weight", 0.0))
     except (ValueError, TypeError):
         weight = 0.0
 
-    set_type = str(form.get("set_type", "Failure")).strip()
+    set_type = str(data.get("set_type", "Failure")).strip()
 
     if set_type == "Cluster":
-        cluster_raw = str(form.get("cluster_reps", "")).strip()
+        cluster_raw = str(data.get("cluster_reps", "")).strip()
         clusters = re.findall(r"\d+", cluster_raw)
         reps = sum(int(c) for c in clusters)
         cluster_str = ",".join(clusters)
@@ -328,7 +360,7 @@ async def edit_set(set_id: int, request: Request, session: Session = Depends(get
         pr_flag = is_new_pr(session, workout_set.workout_exercise.exercise_id, weight, max_rep)
     else:
         try:
-            reps = int(form.get("reps", 0))
+            reps = int(data.get("reps", 0))
         except (ValueError, TypeError):
             reps = 0
         cluster_str = None
@@ -342,15 +374,31 @@ async def edit_set(set_id: int, request: Request, session: Session = Depends(get
 
     session.add(workout_set)
     session.commit()
-    return RedirectResponse(url=f"/workouts/{workout_set.workout_exercise.workout_id}", status_code=303)
+    session.refresh(workout_set)
+    return JSONResponse(serialize_set(workout_set))
 
-@app.post("/sets/{set_id}/delete")
-def delete_set(set_id: int, session: Session = Depends(get_session)):
+@app.delete("/api/sets/{set_id}")
+def api_delete_set(set_id: int, session: Session = Depends(get_session)):
     workout_set = session.get(WorkoutSet, set_id)
-    workout_id = workout_set.workout_exercise.workout_id
+    if not workout_set:
+        raise HTTPException(status_code=404, detail="Set not found")
+
+    we = workout_set.workout_exercise
     session.delete(workout_set)
     session.commit()
-    return RedirectResponse(url=f"/workouts/{workout_id}", status_code=303)
+
+    # Renumber remaining sets sequentially
+    remaining = session.exec(
+        select(WorkoutSet)
+        .where(WorkoutSet.workout_exercise_id == we.id)
+        .order_by(WorkoutSet.set_number.asc())
+    ).all()
+    for idx, s in enumerate(remaining, start=1):
+        s.set_number = idx
+        session.add(s)
+    session.commit()
+
+    return JSONResponse({"sets": [serialize_set(s) for s in remaining]})
 
 @app.post("/workouts/{workout_id}/delete")
 def delete_workout(workout_id: int, session: Session = Depends(get_session)):
