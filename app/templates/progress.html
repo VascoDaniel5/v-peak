@@ -32,7 +32,11 @@
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-[#778DA9]/30">
     <div><h1 class="text-3xl font-bold text-[#E0E1DD]">Progress</h1></div>
     <select x-model="selectedId" @change="loadChart()" class="rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
-      {% for ex in exercises %}<option class="bg-[#0D1B2A]" value="{{ ex.id }}">{{ ex.name }} ({{ ex.muscle_group }})</option>{% endfor %}
+      {% for ex in exercises %}
+      <option class="bg-[#0D1B2A]" value="{{ ex.id }}">
+        {{ ex.name }} — {{ ex.machine_type }}{% if ex.machine_make %} ({{ ex.machine_make }}){% endif %}
+      </option>
+      {% endfor %}
     </select>
   </div>
 

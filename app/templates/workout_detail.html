@@ -35,7 +35,9 @@
         <select name="existing_exercise_id" class="flex-1 rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]" required>
             <option value="" disabled selected class="bg-[#0D1B2A] text-[#778DA9]">Select an existing exercise...</option>
             {% for ex in all_exercises %}
-            <option value="{{ ex.id }}" class="bg-[#0D1B2A]">{{ ex.name }} ({{ ex.muscle_group }})</option>
+            <option value="{{ ex.id }}" class="bg-[#0D1B2A]">
+              {{ ex.name }} — {{ ex.machine_type }}{% if ex.machine_make %} ({{ ex.machine_make }}){% endif %} [{{ ex.muscle_group }}]
+            </option>
             {% endfor %}
         </select>
         <button type="submit" class="px-5 py-2.5 rounded-md bg-[#778DA9]/20 border border-[#778DA9] hover:bg-[#778DA9] text-[#E0E1DD] hover:text-[#0D1B2A] font-bold text-sm transition cursor-pointer">Add to Session</button>

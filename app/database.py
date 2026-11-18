@@ -11,15 +11,46 @@ engine = create_engine(
 
 def create_db_and_tables() -> None:
     SQLModel.metadata.create_all(engine)
-    
-    # Auto-migration: if the database doesn't have the created_at column in exercises, recreate it automatically
-    with Session(engine) as session:
-        try:
-            session.exec(text("SELECT created_at FROM exercises LIMIT 1"))
-        except Exception:
-            SQLModel.metadata.drop_all(engine)
-            SQLModel.metadata.create_all(engine)
+
+    with engine.begin() as conn:
+        # 1. Drop unique index on exercises.name if SQLAlchemy created one
+        indexes = conn.execute(
+            text("SELECT name, sql FROM sqlite_master WHERE type='index' AND tbl_name='exercises'")
+        ).fetchall()
+        for idx_name, idx_sql in indexes:
+            if idx_sql and "UNIQUE" in idx_sql.upper() and "name" in idx_sql.lower():
+                conn.execute(text(f'DROP INDEX "{idx_name}"'))
+                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_exercises_name ON exercises (name)"))
+
+        # 2. If UNIQUE was embedded in the table definition itself, rebuild safely preserving all rows
+        table_row = conn.execute(
+            text("SELECT sql FROM sqlite_master WHERE type='table' AND name='exercises'")
+        ).fetchone()
+        if table_row and table_row[0] and "UNIQUE" in table_row[0].upper():
+            conn.execute(text("PRAGMA foreign_keys=OFF"))
+            conn.execute(text("""
+                CREATE TABLE exercises_new (
+                    id INTEGER PRIMARY KEY,
+                    name VARCHAR NOT NULL,
+                    muscle_group VARCHAR NOT NULL DEFAULT 'General',
+                    complementary_muscles VARCHAR,
+                    machine_type VARCHAR NOT NULL DEFAULT 'Discs',
+                    machine_make VARCHAR,
+                    equipment VARCHAR NOT NULL DEFAULT 'Barbell',
+                    created_at DATETIME NOT NULL
+                )
+            """))
+            conn.execute(text("""
+                INSERT INTO exercises_new (id, name, muscle_group, complementary_muscles, machine_type, machine_make, equipment, created_at)
+                SELECT id, name, muscle_group, complementary_muscles, machine_type, machine_make, equipment, created_at FROM exercises
+            """))
+            conn.execute(text("DROP TABLE exercises"))
+            conn.execute(text("ALTER TABLE exercises_new RENAME TO exercises"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_exercises_name ON exercises (name)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_exercises_created_at ON exercises (created_at)"))
+            conn.execute(text("PRAGMA foreign_keys=ON"))
 
 def get_session():
     with Session(engine) as session:
         yield session
+        
