@@ -5,7 +5,7 @@
   <section class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-8 shadow-lg shadow-[#000000]/20 text-center">
     <h1 class="text-3xl font-bold text-[#E0E1DD] mb-4">Welcome to LiftLog</h1>
     <p class="text-[#778DA9] text-sm leading-relaxed max-w-xl mx-auto">
-      Your personal, privacy-first workout tracker. Build your custom exercise library, track advanced set types like Clusters and Failure sets, and visualize your 1RM progression over time. 
+      Your personal, privacy-first workout tracker. Build your custom exercise library, track advanced set types like Clusters and Failure sets, and visualize your 1RM progression over time.
       All data stays securely on your device.
     </p>
     <div class="mt-6">
@@ -15,6 +15,7 @@
     </div>
   </section>
 
+  <!-- Lifetime Stats -->
   <div class="grid grid-cols-3 gap-4">
     <div class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-4 sm:p-5 text-center">
       <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Total Workouts</div>
@@ -30,10 +31,68 @@
     </div>
   </div>
 
+  <!-- Weekly Calendar Preview -->
+  <section class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-5 shadow-lg shadow-[#000000]/20"
+           x-data="{ selectedDate: null, weekMap: window.WEEK_WORKOUTS || {} }">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="text-sm font-bold uppercase tracking-wider text-[#E0E1DD]">This Week</h2>
+        <p class="text-[11px] text-[#778DA9] mt-0.5">{{ week_range }}</p>
+      </div>
+      <a href="/history" class="text-xs font-bold uppercase tracking-wider text-[#778DA9] hover:text-[#E0E1DD] transition">
+        Full Calendar &rarr;
+      </a>
+    </div>
+
+    <div class="grid grid-cols-7 gap-2">
+      {% for day in week_days %}
+        {% set count = day.workouts|length %}
+        {% if count == 1 %}
+          <a href="/workouts/{{ day.workouts[0].id }}"
+             title="{{ day.workouts[0].title }}"
+             class="flex flex-col items-center justify-center py-3 rounded-lg border transition bg-emerald-500/15 border-emerald-400/60 hover:bg-emerald-500/25 {% if day.is_today %}ring-1 ring-[#E0E1DD]{% endif %}">
+            <span class="text-[10px] font-bold uppercase text-[#778DA9]">{{ day.name }}</span>
+            <span class="text-base font-bold text-[#E0E1DD] mt-0.5">{{ day.day_num }}</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5"></span>
+          </a>
+        {% elif count > 1 %}
+          <button type="button"
+                  @click="selectedDate = (selectedDate === '{{ day.date_str }}' ? null : '{{ day.date_str }}')"
+                  class="flex flex-col items-center justify-center py-3 rounded-lg border transition cursor-pointer bg-emerald-500/15 border-emerald-400/60 hover:bg-emerald-500/25 {% if day.is_today %}ring-1 ring-[#E0E1DD]{% endif %}">
+            <span class="text-[10px] font-bold uppercase text-[#778DA9]">{{ day.name }}</span>
+            <span class="text-base font-bold text-[#E0E1DD] mt-0.5">{{ day.day_num }}</span>
+            <span class="text-[9px] font-bold text-emerald-400 mt-1">{{ count }}x</span>
+          </button>
+        {% else %}
+          <div class="flex flex-col items-center justify-center py-3 rounded-lg border {% if day.is_today %}border-[#E0E1DD]/70 bg-[#778DA9]/10{% else %}border-[#778DA9]/20 bg-transparent{% endif %}">
+            <span class="text-[10px] font-bold uppercase text-[#778DA9]">{{ day.name }}</span>
+            <span class="text-base font-bold {% if day.is_today %}text-[#E0E1DD]{% else %}text-[#778DA9]/70{% endif %} mt-0.5">{{ day.day_num }}</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-transparent mt-1.5"></span>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <!-- Expandable list if a day has 2+ workouts -->
+    <div x-show="selectedDate && weekMap[selectedDate]" x-cloak class="mt-4 pt-4 border-t border-[#778DA9]/20 space-y-2">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Sessions on <span x-text="selectedDate"></span></div>
+      <template x-for="w in (weekMap[selectedDate] || [])" :key="w.id">
+        <a :href="'/workouts/' + w.id" class="flex items-center justify-between p-3 rounded-lg bg-[#1B263B]/70 border border-[#778DA9]/30 hover:border-[#E0E1DD] transition">
+          <div>
+            <div class="text-sm font-bold text-[#E0E1DD]" x-text="w.title"></div>
+            <div class="text-xs text-[#778DA9]" x-text="w.time_label + ' • ' + w.location + ' • ' + w.duration_minutes + ' min'"></div>
+          </div>
+          <span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-[#778DA9]/20 text-[#E0E1DD]" x-text="w.exercise_count + ' ex'"></span>
+        </a>
+      </template>
+    </div>
+  </section>
+
+  <!-- Recent Sessions -->
   <section>
     <div class="flex items-center justify-between mb-4 mt-8">
       <h2 class="text-lg font-bold text-[#E0E1DD]">Recent Sessions</h2>
-      <a href="/workouts/new" class="text-xs font-bold uppercase tracking-wider text-[#778DA9] hover:text-[#E0E1DD] transition">+ New Session</a>
+      <a href="/history" class="text-xs font-bold uppercase tracking-wider text-[#778DA9] hover:text-[#E0E1DD] transition">View All &rarr;</a>
     </div>
     {% if workouts %}
       <div class="space-y-3">
@@ -54,4 +113,8 @@
     {% endif %}
   </section>
 </div>
+
+<script>
+  window.WEEK_WORKOUTS = {{ week_map_json | safe }};
+</script>
 {% endblock %}

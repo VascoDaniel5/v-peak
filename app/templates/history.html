@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}History — LiftLog{% endblock %}
+{% block content %}
+<div class="space-y-8" x-data="historyCalendar()" x-init="init()">
+
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#778DA9]/30">
+    <div>
+      <h1 class="text-3xl font-bold text-[#E0E1DD]">Workout History</h1>
+      <p class="text-sm text-[#778DA9] mt-1">{{ total_workouts }} lifetime sessions logged</p>
+    </div>
+    <a href="/workouts/new" class="px-4 py-2 rounded-md bg-[#778DA9] hover:bg-[#E0E1DD] text-[#0D1B2A] font-bold text-xs uppercase transition self-start">
+      + New Session
+    </a>
+  </div>
+
+  <!-- Monthly Summary Bar -->
+  <div class="grid grid-cols-2 gap-4">
+    <div class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-4">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Sessions This Month</div>
+      <div class="text-2xl font-bold text-[#E0E1DD] mt-1" x-text="monthStats.count"></div>
+    </div>
+    <div class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-4">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Active Days This Month</div>
+      <div class="text-2xl font-bold text-[#E0E1DD] mt-1" x-text="monthStats.activeDays"></div>
+    </div>
+  </div>
+
+  <!-- Calendar Card -->
+  <section class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-5 shadow-lg shadow-[#000000]/20">
+    <!-- Month Controls -->
+    <div class="flex items-center justify-between mb-5">
+      <button type="button" @click="prevMonth()" class="px-3 py-1.5 rounded-md border border-[#778DA9]/40 hover:border-[#E0E1DD] text-[#778DA9] hover:text-[#E0E1DD] text-xs font-bold uppercase transition cursor-pointer">
+        &larr; Prev
+      </button>
+
+      <div class="text-center">
+        <h2 class="text-lg font-bold text-[#E0E1DD]" x-text="monthLabel"></h2>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" @click="goToday()" class="px-3 py-1.5 rounded-md bg-[#778DA9]/20 hover:bg-[#778DA9]/40 text-[#E0E1DD] text-xs font-bold uppercase transition cursor-pointer">
+          Today
+        </button>
+        <button type="button" @click="nextMonth()" class="px-3 py-1.5 rounded-md border border-[#778DA9]/40 hover:border-[#E0E1DD] text-[#778DA9] hover:text-[#E0E1DD] text-xs font-bold uppercase transition cursor-pointer">
+          Next &rarr;
+        </button>
+      </div>
+    </div>
+
+    <!-- Weekday Headers (Mon-Sun) -->
+    <div class="grid grid-cols-7 gap-2 mb-2 text-center">
+      <template x-for="d in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']" :key="d">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9] py-1" x-text="d"></div>
+      </template>
+    </div>
+
+    <!-- Calendar Grid -->
+    <div class="grid grid-cols-7 gap-2">
+      <template x-for="cell in cells" :key="cell.key">
+        <div>
+          <!-- Empty Padding Cell -->
+          <template x-if="cell.empty">
+            <div class="h-12 sm:h-14"></div>
+          </template>
+
+          <!-- Day Cell -->
+          <template x-if="!cell.empty">
+            <button type="button"
+              @click="selectDate(cell.dateStr)"
+              class="w-full h-12 sm:h-14 rounded-lg border flex flex-col items-center justify-center transition cursor-pointer relative"
+              :class="{
+                'bg-emerald-500/20 border-emerald-400/70 hover:bg-emerald-500/30': cell.workouts.length > 0 && selectedDate !== cell.dateStr,
+                'bg-emerald-500 text-[#0D1B2A] border-emerald-300 font-bold': cell.workouts.length > 0 && selectedDate === cell.dateStr,
+                'bg-[#778DA9]/20 border-[#E0E1DD]': cell.workouts.length === 0 && selectedDate === cell.dateStr,
+                'border-[#778DA9]/20 hover:border-[#778DA9]/50': cell.workouts.length === 0 && selectedDate !== cell.dateStr,
+                'ring-1 ring-[#E0E1DD]': cell.isToday && selectedDate !== cell.dateStr
+              }">
+              <span class="text-sm font-semibold"
+                    :class="cell.workouts.length > 0 && selectedDate === cell.dateStr ? 'text-[#0D1B2A]' : (cell.workouts.length > 0 || cell.isToday ? 'text-[#E0E1DD]' : 'text-[#778DA9]')"
+                    x-text="cell.day"></span>
+              <div class="flex items-center gap-0.5 mt-1" x-show="cell.workouts.length > 0">
+                <template x-for="n in Math.min(cell.workouts.length, 3)" :key="n">
+                  <span class="w-1.5 h-1.5 rounded-full"
+                        :class="selectedDate === cell.dateStr ? 'bg-[#0D1B2A]' : 'bg-emerald-400'"></span>
+                </template>
+              </div>
+            </button>
+          </template>
+        </div>
+      </template>
+    </div>
+  </section>
+
+  <!-- Selected Day / Month Sessions List -->
+  <section class="space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 class="text-lg font-bold text-[#E0E1DD]" x-text="selectedDate ? ('Sessions on ' + selectedDate) : ('All Sessions in ' + monthLabel)"></h3>
+      <button type="button" x-show="selectedDate" x-cloak @click="selectedDate = null"
+        class="text-xs font-bold uppercase tracking-wider text-[#778DA9] hover:text-[#E0E1DD] transition cursor-pointer">
+        Show Entire Month
+      </button>
+    </div>
+
+    <template x-if="displayedWorkouts.length > 0">
+      <div class="space-y-3">
+        <template x-for="w in displayedWorkouts" :key="w.id">
+          <a :href="'/workouts/' + w.id" class="block bg-[#0D1B2A] border border-[#778DA9]/30 hover:border-[#E0E1DD] rounded-xl p-5 transition group">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <h4 class="font-bold text-[#E0E1DD] group-hover:text-white transition" x-text="w.title"></h4>
+                <p class="text-xs text-[#778DA9] mt-1" x-text="w.date_label + ' at ' + w.time_label + ' • ' + w.location + ' • ' + w.duration_minutes + ' min'"></p>
+              </div>
+              <span class="shrink-0 text-[10px] font-bold uppercase px-3 py-1.5 rounded bg-[#778DA9]/20 text-[#E0E1DD]" x-text="w.exercise_count + ' exercises'"></span>
+            </div>
+          </a>
+        </template>
+      </div>
+    </template>
+
+    <template x-if="displayedWorkouts.length === 0">
+      <div class="text-center py-10 border border-dashed border-[#778DA9]/40 rounded-xl text-[#778DA9] text-sm">
+        <span x-text="selectedDate ? 'No workouts logged on this date.' : 'No workouts logged in ' + monthLabel + '.'"></span>
+      </div>
+    </template>
+  </section>
+</div>
+
+<script>
+  window.HISTORY_WORKOUTS = {{ workouts_by_date_json | safe }};
+
+  function historyCalendar() {
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    return {
+      year: now.getFullYear(),
+      month: now.getMonth(), // 0-indexed
+      selectedDate: null,
+      workoutsByDate: window.HISTORY_WORKOUTS || {},
+
+      init() {
+        if (this.workoutsByDate[todayStr]) {
+          this.selectedDate = todayStr;
+        }
+      },
+
+      get monthLabel() {
+        return new Date(this.year, this.month, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      },
+
+      get monthPrefix() {
+        return `${this.year}-${String(this.month + 1).padStart(2, '0')}`;
+      },
+
+      get cells() {
+        const firstDay = new Date(this.year, this.month, 1);
+        const daysInMonth = new Date(this.year, this.month + 1, 0).getDate();
+        // Convert Sunday=0..Saturday=6 into Monday=0..Sunday=6
+        const startOffset = (firstDay.getDay() + 6) % 7;
+
+        const list = [];
+        for (let i = 0; i < startOffset; i++) {
+          list.push({ empty: true, key: `empty-${i}` });
+        }
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateStr = `${this.monthPrefix}-${String(day).padStart(2, '0')}`;
+          list.push({
+            empty: false,
+            key: dateStr,
+            day,
+            dateStr,
+            isToday: dateStr === todayStr,
+            workouts: this.workoutsByDate[dateStr] || [],
+          });
+        }
+        return list;
+      },
+
+      get monthStats() {
+        let count = 0;
+        let activeDays = 0;
+        for (const [dateStr, list] of Object.entries(this.workoutsByDate)) {
+          if (dateStr.startsWith(this.monthPrefix)) {
+            activeDays += 1;
+            count += list.length;
+          }
+        }
+        return { count, activeDays };
+      },
+
+      get displayedWorkouts() {
+        if (this.selectedDate) {
+          return this.workoutsByDate[this.selectedDate] || [];
+        }
+        // Show all sessions in the current month, newest first
+        const items = [];
+        const dates = Object.keys(this.workoutsByDate)
+          .filter(d => d.startsWith(this.monthPrefix))
+          .sort()
+          .reverse();
+        for (const d of dates) {
+          items.push(...this.workoutsByDate[d]);
+        }
+        return items;
+      },
+
+      selectDate(dateStr) {
+        this.selectedDate = this.selectedDate === dateStr ? null : dateStr;
+      },
+
+      prevMonth() {
+        if (this.month === 0) {
+          this.month = 11;
+          this.year -= 1;
+        } else {
+          this.month -= 1;
+        }
+        this.selectedDate = null;
+      },
+
+      nextMonth() {
+        if (this.month === 11) {
+          this.month = 0;
+          this.year += 1;
+        } else {
+          this.month += 1;
+        }
+        this.selectedDate = null;
+      },
+
+      goToday() {
+        const d = new Date();
+        this.year = d.getFullYear();
+        this.month = d.getMonth();
+        this.selectedDate = this.workoutsByDate[todayStr] ? todayStr : null;
+      },
+    };
+  }
+</script>
+{% endblock %}

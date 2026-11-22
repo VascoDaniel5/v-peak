@@ -4,7 +4,7 @@ from collections import OrderedDict
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -52,12 +52,50 @@ def serialize_set(s: WorkoutSet) -> dict:
     }
 
 
+def serialize_workout_summary(w: Workout) -> dict:
+    return {
+        "id": w.id,
+        "title": w.title,
+        "location": w.location,
+        "duration_minutes": w.duration_minutes,
+        "exercise_count": len(w.exercises),
+        "date_label": w.started_at.strftime("%b %d, %Y"),
+        "time_label": w.started_at.strftime("%H:%M"),
+    }
+
+
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, session: Session = Depends(get_session)):
     workouts = session.exec(select(Workout).order_by(Workout.started_at.desc()).limit(5)).all()
     total_workouts = session.exec(select(func.count(Workout.id))).one()
     total_exercises = session.exec(select(func.count(Exercise.id))).one()
     total_sets = session.exec(select(func.count(WorkoutSet.id))).one()
+
+    # Build Mon-Sun weekly preview for the current week
+    today = datetime.now(timezone.utc).date()
+    monday = today - timedelta(days=today.weekday())
+    sunday = monday + timedelta(days=6)
+
+    all_workouts = session.exec(select(Workout).order_by(Workout.started_at.asc())).all()
+    week_map: dict[str, list[dict]] = {}
+    for w in all_workouts:
+        w_date = w.started_at.date()
+        if monday <= w_date <= sunday:
+            key = w_date.isoformat()
+            week_map.setdefault(key, []).append(serialize_workout_summary(w))
+
+    day_names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    week_days = []
+    for i in range(7):
+        d = monday + timedelta(days=i)
+        d_str = d.isoformat()
+        week_days.append({
+            "name": day_names[i],
+            "day_num": d.day,
+            "date_str": d_str,
+            "is_today": d == today,
+            "workouts": week_map.get(d_str, []),
+        })
 
     return templates.TemplateResponse(request=request, name="index.html", context={
         "workouts": workouts,
@@ -66,7 +104,27 @@ def home(request: Request, session: Session = Depends(get_session)):
             "exercises": total_exercises,
             "sets": total_sets,
         },
+        "week_days": week_days,
+        "week_map_json": json.dumps(week_map),
+        "week_range": f"{monday.strftime('%b %d')} – {sunday.strftime('%b %d')}",
     })
+
+@app.get("/history", response_class=HTMLResponse)
+def history_page(request: Request, session: Session = Depends(get_session)):
+    all_workouts = session.exec(select(Workout).order_by(Workout.started_at.desc())).all()
+    workouts_by_date: dict[str, list[dict]] = {}
+    for w in all_workouts:
+        key = w.started_at.strftime("%Y-%m-%d")
+        workouts_by_date.setdefault(key, []).append(serialize_workout_summary(w))
+
+    return templates.TemplateResponse(
+        request=request,
+        name="history.html",
+        context={
+            "workouts_by_date_json": json.dumps(workouts_by_date),
+            "total_workouts": len(all_workouts),
+        },
+    )
 
 @app.get("/workouts/new", response_class=HTMLResponse)
 def new_workout_page(request: Request):
@@ -216,7 +274,6 @@ async def create_workout(request: Request, session: Session = Depends(get_sessio
     )
     session.add(workout)
     session.commit()
-    # Open newly created workouts directly in Edit Mode
     return RedirectResponse(url=f"/workouts/{workout.id}?edit=1", status_code=303)
 
 @app.get("/workouts/{workout_id}", response_class=HTMLResponse)
@@ -387,7 +444,6 @@ def api_delete_set(set_id: int, session: Session = Depends(get_session)):
     session.delete(workout_set)
     session.commit()
 
-    # Renumber remaining sets sequentially
     remaining = session.exec(
         select(WorkoutSet)
         .where(WorkoutSet.workout_exercise_id == we.id)
