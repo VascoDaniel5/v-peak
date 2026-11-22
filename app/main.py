@@ -19,10 +19,13 @@ from app.services.pr_calculator import (
     is_new_pr,
     get_exercise_progress,
     get_exercise_full_stats,
+    get_workout_division_progress,
 )
 
 BASE_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+
+STANDARD_MUSCLE_GROUPS = ["Chest", "Back", "Legs", "Bicep", "Tricep", "Shoulders"]
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -163,7 +166,9 @@ def exercises_page(
         query = query.order_by(Exercise.created_at.desc())
 
     exercises = session.exec(query).all()
-    all_muscles = session.exec(select(Exercise.muscle_group).distinct()).all()
+    db_muscles = [m for m in session.exec(select(Exercise.muscle_group).distinct()).all() if m]
+    # Standard groups first, followed by any legacy custom groups already in the DB
+    all_muscles = list(STANDARD_MUSCLE_GROUPS) + [m for m in db_muscles if m not in STANDARD_MUSCLE_GROUPS]
 
     grouped: OrderedDict[str, dict] = OrderedDict()
     for ex in exercises:
@@ -201,7 +206,7 @@ def exercises_page(
         context={
             "exercise_groups": list(grouped.values()),
             "total_variants": len(exercises),
-            "all_muscles": [m for m in all_muscles if m],
+            "all_muscles": all_muscles,
             "search": search or "",
             "selected_muscle": muscle or "",
             "sort": sort,
@@ -221,6 +226,9 @@ def exercise_detail(exercise_id: int, request: Request, session: Session = Depen
     ).all()
 
     stats = get_exercise_full_stats(session, exercise.id)
+    muscle_groups = list(STANDARD_MUSCLE_GROUPS)
+    if exercise.muscle_group and exercise.muscle_group not in muscle_groups:
+        muscle_groups.append(exercise.muscle_group)
 
     return templates.TemplateResponse(
         request=request,
@@ -229,6 +237,7 @@ def exercise_detail(exercise_id: int, request: Request, session: Session = Depen
             "exercise": exercise,
             "variants": variants,
             "stats": stats,
+            "muscle_groups": muscle_groups,
             "estimate_1rm": estimate_1rm,
         },
     )
@@ -243,7 +252,7 @@ async def edit_exercise(exercise_id: int, request: Request, session: Session = D
     new_name = str(form.get("name", "")).strip()
     if new_name:
         exercise.name = new_name
-    exercise.muscle_group = str(form.get("muscle_group", "General")).strip() or "General"
+    exercise.muscle_group = str(form.get("muscle_group", "Chest")).strip() or "Chest"
     exercise.complementary_muscles = str(form.get("complementary_muscles", "")).strip() or None
     exercise.machine_type = str(form.get("machine_type", "Discs")).strip() or "Discs"
     exercise.machine_make = str(form.get("machine_make", "")).strip() or None
@@ -351,13 +360,11 @@ def workout_detail(
         we.sets.sort(key=lambda s: s.set_number)
         sets_by_we[str(we.id)] = [serialize_set(s) for s in we.sets]
 
-    # Auto-calculate elapsed minutes since the workout started
     started = workout.started_at
     if started.tzinfo is None:
         started = started.replace(tzinfo=timezone.utc)
     elapsed_minutes = max(1, int((datetime.now(timezone.utc) - started).total_seconds() // 60))
 
-    # Active (in-progress) workouts always open ready to log sets
     effective_edit = edit or (not workout.is_completed)
 
     return templates.TemplateResponse(
@@ -367,6 +374,7 @@ def workout_detail(
             "workout": workout,
             "workout_exercises": sorted_we,
             "all_exercises": all_exercises,
+            "muscle_groups": STANDARD_MUSCLE_GROUPS,
             "edit_mode": effective_edit,
             "elapsed_minutes": elapsed_minutes,
             "sets_by_we_json": json.dumps(sets_by_we),
@@ -398,7 +406,7 @@ async def add_exercise_to_workout(workout_id: int, request: Request, session: Se
         if not exercise:
             exercise = Exercise(
                 name=clean_name,
-                muscle_group=str(form.get("muscle_group", "General")).strip() or "General",
+                muscle_group=str(form.get("muscle_group", "Chest")).strip() or "Chest",
                 complementary_muscles=str(form.get("complementary_muscles", "")).strip() or None,
                 machine_type=m_type,
                 machine_make=m_make,
@@ -416,7 +424,7 @@ async def add_exercise_to_workout(workout_id: int, request: Request, session: Se
         session.commit()
     return RedirectResponse(url=f"/workouts/{workout_id}?edit=1", status_code=303)
 
-# --- Async JSON Endpoints for Set Management (No Page Reload) ---
+# --- Async JSON Endpoints for Set Management ---
 
 @app.post("/api/workout-exercises/{we_id}/sets")
 async def api_log_set(we_id: int, request: Request, session: Session = Depends(get_session)):
@@ -542,8 +550,30 @@ def download_csv(session: Session = Depends(get_session)):
 
 @app.get("/progress", response_class=HTMLResponse)
 def progress_page(request: Request, session: Session = Depends(get_session)):
-    exercises = session.exec(select(Exercise).order_by(Exercise.name, Exercise.machine_type)).all()
-    return templates.TemplateResponse(request=request, name="progress.html", context={"exercises": exercises})
+    all_workouts = session.exec(select(Workout).order_by(Workout.started_at.desc())).all()
+
+    # Group distinct workout titles case-insensitively with session counts
+    division_map: OrderedDict[str, dict] = OrderedDict()
+    for w in all_workouts:
+        clean = w.title.strip()
+        if not clean:
+            continue
+        key = clean.lower()
+        if key not in division_map:
+            division_map[key] = {"title": clean, "count": 1}
+        else:
+            division_map[key]["count"] += 1
+
+    divisions = sorted(division_map.values(), key=lambda d: (-d["count"], d["title"].lower()))
+    return templates.TemplateResponse(
+        request=request,
+        name="progress.html",
+        context={"divisions": divisions},
+    )
+
+@app.get("/api/progress/division")
+def division_progress_api(title: str, session: Session = Depends(get_session)):
+    return get_workout_division_progress(session, title)
 
 @app.get("/api/progress/{exercise_id}")
 def exercise_progress_api(exercise_id: int, session: Session = Depends(get_session)):

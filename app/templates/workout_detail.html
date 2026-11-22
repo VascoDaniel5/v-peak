@@ -101,8 +101,14 @@
     <form x-show="showNew" x-cloak action="/workouts/{{ workout.id }}/exercises" method="post" class="space-y-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <input type="text" name="exercise_name" placeholder="Exercise Name" required class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
-        <input type="text" name="muscle_group" placeholder="Main Target (e.g. Chest)" required class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
-        <input type="text" name="complementary_muscles" placeholder="Comp. Muscles (e.g. Triceps)" class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
+
+        <select name="muscle_group" required class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
+          {% for mg in muscle_groups %}
+          <option class="bg-[#0D1B2A]" value="{{ mg }}">{{ mg }}</option>
+          {% endfor %}
+        </select>
+
+        <input type="text" name="complementary_muscles" placeholder="Muscles Trained (e.g. Upper Chest, Tricep)" class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
 
         <select name="machine_type" required class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
           <option class="bg-[#0D1B2A]" value="Discs">Discs / Plates</option>
@@ -136,8 +142,8 @@
             <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#778DA9]/20 text-[#E0E1DD]" x-text="sets.length + (sets.length === 1 ? ' set' : ' sets')"></span>
           </div>
           <span class="text-[11px] uppercase font-bold tracking-wider text-[#778DA9] flex flex-wrap gap-2 items-center mt-1.5">
-            <span><strong class="text-[#E0E1DD]">Target:</strong> {{ we.exercise.muscle_group }}</span>
-            {% if we.exercise.complementary_muscles %}&bull; <span><strong class="text-[#E0E1DD]">Comp:</strong> {{ we.exercise.complementary_muscles }}</span>{% endif %}
+            <span><strong class="text-[#E0E1DD]">Group:</strong> {{ we.exercise.muscle_group }}</span>
+            {% if we.exercise.complementary_muscles %}&bull; <span><strong class="text-[#E0E1DD]">Muscles:</strong> {{ we.exercise.complementary_muscles }}</span>{% endif %}
             &bull; <span>{{ we.exercise.machine_type }}</span>
             {% if we.exercise.machine_make %}&bull; <span>{{ we.exercise.machine_make }}</span>{% endif %}
           </span>

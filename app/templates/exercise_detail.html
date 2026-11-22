@@ -11,8 +11,8 @@
       <a href="/exercises" class="text-xs font-bold uppercase tracking-wider text-[#778DA9] hover:text-[#E0E1DD] transition">&larr; Back to Library</a>
       <h1 class="text-3xl font-bold mt-2 text-[#E0E1DD]">{{ exercise.name }}</h1>
       <div class="text-xs uppercase font-bold tracking-wider text-[#778DA9] flex flex-wrap gap-2 items-center mt-2">
-        <span><strong class="text-[#E0E1DD]">Target:</strong> {{ exercise.muscle_group }}</span>
-        {% if exercise.complementary_muscles %}&bull; <span><strong class="text-[#E0E1DD]">Comp:</strong> {{ exercise.complementary_muscles }}</span>{% endif %}
+        <span><strong class="text-[#E0E1DD]">Group:</strong> {{ exercise.muscle_group }}</span>
+        {% if exercise.complementary_muscles %}&bull; <span><strong class="text-[#E0E1DD]">Muscles Trained:</strong> {{ exercise.complementary_muscles }}</span>{% endif %}
         &bull; <span class="text-[#E0E1DD]">{{ exercise.machine_type }}</span>
         {% if exercise.machine_make %}&bull; <span>{{ exercise.machine_make }}</span>{% endif %}
       </div>
@@ -48,12 +48,16 @@
           <input type="text" name="name" value="{{ exercise.name }}" required class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]"/>
         </div>
         <div class="space-y-1">
-          <label class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Target Muscle *</label>
-          <input type="text" name="muscle_group" value="{{ exercise.muscle_group }}" required class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]"/>
+          <label class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Muscle Group *</label>
+          <select name="muscle_group" required class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
+            {% for mg in muscle_groups %}
+            <option class="bg-[#0D1B2A]" value="{{ mg }}" {% if exercise.muscle_group == mg %}selected{% endif %}>{{ mg }}</option>
+            {% endfor %}
+          </select>
         </div>
         <div class="space-y-1">
-          <label class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Complementary Muscles</label>
-          <input type="text" name="complementary_muscles" value="{{ exercise.complementary_muscles or '' }}" placeholder="e.g. Triceps" class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]"/>
+          <label class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Muscles Trained</label>
+          <input type="text" name="complementary_muscles" value="{{ exercise.complementary_muscles or '' }}" placeholder="e.g. Upper Chest, Tricep" class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]"/>
         </div>
         <div class="space-y-1">
           <label class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Machine Type</label>

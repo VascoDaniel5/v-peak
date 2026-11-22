@@ -17,7 +17,7 @@
     <input type="text" name="search" value="{{ search }}" placeholder="Search by name..." class="flex-1 rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] placeholder-[#778DA9]/50"/>
 
     <select name="muscle" class="rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] text-[#E0E1DD]">
-      <option value="" class="bg-[#0D1B2A]">All Muscles</option>
+      <option value="" class="bg-[#0D1B2A]">All Muscle Groups</option>
       {% for m in all_muscles %}
       <option value="{{ m }}" class="bg-[#0D1B2A]" {% if selected_muscle == m %}selected{% endif %}>{{ m }}</option>
       {% endfor %}
@@ -47,7 +47,7 @@
 
         <div class="mt-3 space-y-1 text-xs">
           <div class="flex justify-between border-b border-[#778DA9]/10 pb-1">
-            <span class="text-[#778DA9] font-bold uppercase">Target</span>
+            <span class="text-[#778DA9] font-bold uppercase">Group</span>
             <span class="text-[#E0E1DD]">{{ g.muscle_group }}</span>
           </div>
           <div class="flex justify-between border-b border-[#778DA9]/10 pb-1">
@@ -85,7 +85,7 @@
           </div>
           {% if g.complementary_muscles %}
           <div class="flex justify-between gap-2">
-            <span>Comp. Muscles</span>
+            <span>Muscles Trained</span>
             <span class="text-[#E0E1DD] truncate">{{ g.complementary_muscles }}</span>
           </div>
           {% endif %}
