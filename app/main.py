@@ -59,6 +59,7 @@ def serialize_workout_summary(w: Workout) -> dict:
         "location": w.location,
         "duration_minutes": w.duration_minutes,
         "exercise_count": len(w.exercises),
+        "is_completed": w.is_completed,
         "date_label": w.started_at.strftime("%b %d, %Y"),
         "time_label": w.started_at.strftime("%H:%M"),
     }
@@ -66,12 +67,23 @@ def serialize_workout_summary(w: Workout) -> dict:
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, session: Session = Depends(get_session)):
-    workouts = session.exec(select(Workout).order_by(Workout.started_at.desc()).limit(5)).all()
+    active_workouts = session.exec(
+        select(Workout)
+        .where(Workout.is_completed == False)
+        .order_by(Workout.started_at.desc())
+    ).all()
+
+    workouts = session.exec(
+        select(Workout)
+        .where(Workout.is_completed == True)
+        .order_by(Workout.started_at.desc())
+        .limit(5)
+    ).all()
+
     total_workouts = session.exec(select(func.count(Workout.id))).one()
     total_exercises = session.exec(select(func.count(Exercise.id))).one()
     total_sets = session.exec(select(func.count(WorkoutSet.id))).one()
 
-    # Build Mon-Sun weekly preview for the current week
     today = datetime.now(timezone.utc).date()
     monday = today - timedelta(days=today.weekday())
     sunday = monday + timedelta(days=6)
@@ -98,6 +110,7 @@ def home(request: Request, session: Session = Depends(get_session)):
         })
 
     return templates.TemplateResponse(request=request, name="index.html", context={
+        "active_workouts": active_workouts,
         "workouts": workouts,
         "stats": {
             "workouts": total_workouts,
@@ -242,39 +255,83 @@ async def edit_exercise(exercise_id: int, request: Request, session: Session = D
 @app.post("/workouts")
 async def create_workout(request: Request, session: Session = Depends(get_session)):
     form = await request.form()
+    mode = str(form.get("mode", "live")).strip().lower()
 
-    try:
-        parsed_date = datetime.fromisoformat(str(form.get("started_at"))).replace(tzinfo=timezone.utc)
-    except (ValueError, TypeError):
-        parsed_date = datetime.now(timezone.utc)
+    title = str(form.get("title", "Workout Session")).strip() or "Workout Session"
+    location = str(form.get("location", "My Gym")).strip() or "My Gym"
 
-    try:
-        dur = int(form.get("duration_minutes", 60))
-    except (ValueError, TypeError):
-        dur = 60
+    if mode == "live":
+        workout = Workout(
+            title=title,
+            location=location,
+            started_at=datetime.now(timezone.utc),
+            duration_minutes=0,
+            is_completed=False,
+        )
+    else:
+        try:
+            parsed_date = datetime.fromisoformat(str(form.get("started_at"))).replace(tzinfo=timezone.utc)
+        except (ValueError, TypeError):
+            parsed_date = datetime.now(timezone.utc)
 
-    bw_val = form.get("bodyweight")
-    bw_val = float(bw_val) if bw_val and str(bw_val).strip() else None
+        try:
+            dur = int(form.get("duration_minutes", 60))
+        except (ValueError, TypeError):
+            dur = 60
 
-    avg_val = form.get("bpm_avg")
-    avg_val = int(avg_val) if avg_val and str(avg_val).strip() else None
+        bw_val = form.get("bodyweight")
+        bw_val = float(bw_val) if bw_val and str(bw_val).strip() else None
 
-    high_val = form.get("bpm_high")
-    high_val = int(high_val) if high_val and str(high_val).strip() else None
+        avg_val = form.get("bpm_avg")
+        avg_val = int(avg_val) if avg_val and str(avg_val).strip() else None
 
-    workout = Workout(
-        title=str(form.get("title", "Workout Session")).strip() or "Workout Session",
-        location=str(form.get("location", "My Gym")).strip(),
-        started_at=parsed_date,
-        duration_minutes=dur,
-        notes=str(form.get("notes", "")).strip() or None,
-        bodyweight=bw_val,
-        bpm_avg=avg_val,
-        bpm_high=high_val,
-    )
+        high_val = form.get("bpm_high")
+        high_val = int(high_val) if high_val and str(high_val).strip() else None
+
+        workout = Workout(
+            title=title,
+            location=location,
+            started_at=parsed_date,
+            duration_minutes=dur,
+            notes=str(form.get("notes", "")).strip() or None,
+            bodyweight=bw_val,
+            bpm_avg=avg_val,
+            bpm_high=high_val,
+            is_completed=True,
+        )
+
     session.add(workout)
     session.commit()
     return RedirectResponse(url=f"/workouts/{workout.id}?edit=1", status_code=303)
+
+@app.post("/workouts/{workout_id}/finish")
+async def finish_workout(workout_id: int, request: Request, session: Session = Depends(get_session)):
+    workout = session.get(Workout, workout_id)
+    if not workout:
+        raise HTTPException(status_code=404, detail="Workout not found")
+
+    form = await request.form()
+
+    try:
+        workout.duration_minutes = int(form.get("duration_minutes", workout.duration_minutes or 60))
+    except (ValueError, TypeError):
+        pass
+
+    bw_val = form.get("bodyweight")
+    workout.bodyweight = float(bw_val) if bw_val and str(bw_val).strip() else None
+
+    avg_val = form.get("bpm_avg")
+    workout.bpm_avg = int(avg_val) if avg_val and str(avg_val).strip() else None
+
+    high_val = form.get("bpm_high")
+    workout.bpm_high = int(high_val) if high_val and str(high_val).strip() else None
+
+    workout.notes = str(form.get("notes", "")).strip() or None
+    workout.is_completed = True
+
+    session.add(workout)
+    session.commit()
+    return RedirectResponse(url="/", status_code=303)
 
 @app.get("/workouts/{workout_id}", response_class=HTMLResponse)
 def workout_detail(
@@ -294,6 +351,15 @@ def workout_detail(
         we.sets.sort(key=lambda s: s.set_number)
         sets_by_we[str(we.id)] = [serialize_set(s) for s in we.sets]
 
+    # Auto-calculate elapsed minutes since the workout started
+    started = workout.started_at
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=timezone.utc)
+    elapsed_minutes = max(1, int((datetime.now(timezone.utc) - started).total_seconds() // 60))
+
+    # Active (in-progress) workouts always open ready to log sets
+    effective_edit = edit or (not workout.is_completed)
+
     return templates.TemplateResponse(
         request=request,
         name="workout_detail.html",
@@ -301,7 +367,8 @@ def workout_detail(
             "workout": workout,
             "workout_exercises": sorted_we,
             "all_exercises": all_exercises,
-            "edit_mode": edit,
+            "edit_mode": effective_edit,
+            "elapsed_minutes": elapsed_minutes,
             "sets_by_we_json": json.dumps(sets_by_we),
         },
     )

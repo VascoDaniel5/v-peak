@@ -13,7 +13,7 @@ def create_db_and_tables() -> None:
     SQLModel.metadata.create_all(engine)
 
     with engine.begin() as conn:
-        # 1. Drop unique index on exercises.name if SQLAlchemy created one
+        # 1. Drop unique index on exercises.name if present
         indexes = conn.execute(
             text("SELECT name, sql FROM sqlite_master WHERE type='index' AND tbl_name='exercises'")
         ).fetchall()
@@ -22,7 +22,7 @@ def create_db_and_tables() -> None:
                 conn.execute(text(f'DROP INDEX "{idx_name}"'))
                 conn.execute(text("CREATE INDEX IF NOT EXISTS ix_exercises_name ON exercises (name)"))
 
-        # 2. If UNIQUE was embedded in the table definition itself, rebuild safely preserving all rows
+        # 2. Rebuild exercises table if UNIQUE was embedded in the table schema
         table_row = conn.execute(
             text("SELECT sql FROM sqlite_master WHERE type='table' AND name='exercises'")
         ).fetchone()
@@ -49,6 +49,11 @@ def create_db_and_tables() -> None:
             conn.execute(text("CREATE INDEX IF NOT EXISTS ix_exercises_name ON exercises (name)"))
             conn.execute(text("CREATE INDEX IF NOT EXISTS ix_exercises_created_at ON exercises (created_at)"))
             conn.execute(text("PRAGMA foreign_keys=ON"))
+
+        # 3. Safely add is_completed column to workouts without losing existing data
+        workout_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(workouts)")).fetchall()]
+        if "is_completed" not in workout_cols:
+            conn.execute(text("ALTER TABLE workouts ADD COLUMN is_completed BOOLEAN NOT NULL DEFAULT 1"))
 
 def get_session():
     with Session(engine) as session:

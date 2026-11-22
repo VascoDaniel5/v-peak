@@ -24,11 +24,12 @@ class Workout(SQLModel, table=True):
     title: str = Field(default="Workout Session")
     started_at: datetime = Field(default_factory=utc_now, index=True)
     location: str = Field(default="My Gym")
-    duration_minutes: int = Field(default=60)
+    duration_minutes: int = Field(default=0)
     notes: Optional[str] = Field(default=None)
     bodyweight: Optional[float] = Field(default=None)
     bpm_avg: Optional[int] = Field(default=None)
     bpm_high: Optional[int] = Field(default=None)
+    is_completed: bool = Field(default=True)
 
     exercises: List["WorkoutExercise"] = Relationship(
         back_populates="workout",
