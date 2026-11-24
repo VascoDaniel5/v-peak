@@ -1,11 +1,20 @@
+# Environment & secrets
+.env
+
+# SQLite database & WAL files
+workouts.db
+workouts.db-shm
+workouts.db-wal
+*.db
+
+# Python & virtual environments
+.venv/
+venv/
 __pycache__/
 *.py[cod]
-*$py.class
-venv/
-.venv/
-*.db
-*.sqlite3
-exports/
-liftoff-workouts*.json
-liftoff-workouts*.csv
+.pytest_cache/
+
+# OS & editor files
 .DS_Store
+.vscode/
+.idea/
