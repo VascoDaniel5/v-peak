@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LiftLog" />
+  <title>Sign In — LiftLog</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#0D1B2A] text-[#E0E1DD] min-h-screen flex items-center justify-center p-4 antialiased selection:bg-[#778DA9] selection:text-[#0D1B2A]">
+  <div class="w-full max-w-sm bg-[#0D1B2A] border border-[#778DA9]/40 rounded-xl p-8 shadow-2xl shadow-black/50 space-y-6">
+    <div class="text-center space-y-1">
+      <h1 class="text-3xl font-bold tracking-tight text-[#E0E1DD]">LiftLog</h1>
+      <p class="text-xs uppercase tracking-wider font-bold text-[#778DA9]">Personal Workout Tracker</p>
+    </div>
+
+    {% if error %}
+    <div class="p-3 rounded-lg bg-red-900/30 border border-red-500/50 text-red-300 text-xs text-center font-medium">
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <form action="/login" method="post" class="space-y-4">
+      <input type="hidden" name="next" value="{{ next_url }}" />
+
+      <div class="space-y-1.5">
+        <label class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Username</label>
+        <input type="text" name="username" required autocomplete="username" autofocus
+               class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] focus:ring-1 focus:ring-[#E0E1DD] transition"/>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Password</label>
+        <input type="password" name="password" required autocomplete="current-password"
+               class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] focus:ring-1 focus:ring-[#E0E1DD] transition"/>
+      </div>
+
+      <button type="submit"
+              class="w-full py-2.5 mt-2 rounded-md bg-[#778DA9] hover:bg-[#E0E1DD] text-[#0D1B2A] font-bold text-sm transition cursor-pointer">
+        Sign In
+      </button>
+    </form>
+  </div>
+</body>
+</html>

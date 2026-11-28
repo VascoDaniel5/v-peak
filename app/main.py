@@ -1,25 +1,43 @@
+import hmac
 import json
+import os
 import re
-from collections import OrderedDict
+import sqlite3
+import tempfile
+import time
+from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
-from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 
+import bcrypt
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
-from sqlmodel import Session, select, func
+from sqlmodel import Session, func, select
+from starlette.background import BackgroundTask
+from starlette.middleware.sessions import SessionMiddleware
 
+from app.config import (
+    ADMIN_PASSWORD_HASH,
+    ADMIN_USERNAME,
+    DATABASE_URL,
+    HTTPS_ONLY,
+    IS_PRODUCTION,
+    LOCAL_TZ,
+    SECRET_KEY,
+)
 from app.database import create_db_and_tables, engine, get_session
 from app.models import Exercise, Workout, WorkoutExercise, WorkoutSet
 from app.services.io_handler import export_workouts_csv
 from app.services.pr_calculator import (
     estimate_1rm,
-    is_new_pr,
-    get_exercise_progress,
     get_exercise_full_stats,
+    get_exercise_progress,
     get_workout_division_progress,
+    is_new_pr,
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -27,12 +45,94 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 STANDARD_MUSCLE_GROUPS = ["Chest", "Back", "Legs", "Bicep", "Tricep", "Shoulders"]
 
+# In-memory login rate limiting (5 failed attempts per 15 minutes per IP)
+MAX_LOGIN_ATTEMPTS = 5
+LOGIN_WINDOW_SECONDS = 900
+failed_login_attempts: dict[str, list[float]] = defaultdict(list)
+
+
+def to_local_dt(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(LOCAL_TZ)
+
+
+def get_client_ip(request: Request) -> str:
+    cf_ip = request.headers.get("cf-connecting-ip")
+    if cf_ip:
+        return cf_ip.strip()
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def is_rate_limited(ip: str) -> bool:
+    now = time.time()
+    recent = [t for t in failed_login_attempts[ip] if now - t < LOGIN_WINDOW_SECONDS]
+    failed_login_attempts[ip] = recent
+    return len(recent) >= MAX_LOGIN_ATTEMPTS
+
+
+def record_failed_login(ip: str) -> None:
+    failed_login_attempts[ip].append(time.time())
+
+
+def clear_failed_logins(ip: str) -> None:
+    failed_login_attempts.pop(ip, None)
+
+
+def verify_credentials(username: str, password: str) -> bool:
+    user_ok = hmac.compare_digest(username.strip(), ADMIN_USERNAME)
+    try:
+        pass_ok = bcrypt.checkpw(password.encode("utf-8"), ADMIN_PASSWORD_HASH.encode("utf-8"))
+    except ValueError:
+        pass_ok = False
+    return user_ok and pass_ok
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     create_db_and_tables()
     yield
 
-app = FastAPI(title="LiftLog", lifespan=lifespan)
+
+app = FastAPI(
+    title="LiftLog",
+    lifespan=lifespan,
+    docs_url=None if IS_PRODUCTION else "/docs",
+    redoc_url=None if IS_PRODUCTION else "/redoc",
+    openapi_url=None if IS_PRODUCTION else "/openapi.json",
+)
+
+
+# Auth guard runs AFTER SessionMiddleware decodes the cookie
+@app.middleware("http")
+async def auth_guard(request: Request, call_next):
+    path = request.url.path
+    if path in ("/login", "/health"):
+        return await call_next(request)
+
+    if not request.session.get("authenticated"):
+        if path.startswith("/api/"):
+            return JSONResponse({"detail": "Authentication required"}, status_code=401)
+        next_url = path
+        if request.url.query:
+            next_url += f"?{request.url.query}"
+        return RedirectResponse(url=f"/login?next={quote(next_url, safe='')}", status_code=303)
+
+    return await call_next(request)
+
+
+# Added AFTER @app.middleware so SessionMiddleware wraps auth_guard (runs first on incoming requests)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SECRET_KEY,
+    session_cookie="liftlog_session",
+    max_age=60 * 60 * 24 * 30,  # 30 days
+    same_site="lax",
+    https_only=HTTPS_ONLY,
+)
 
 
 def serialize_set(s: WorkoutSet) -> dict:
@@ -56,6 +156,7 @@ def serialize_set(s: WorkoutSet) -> dict:
 
 
 def serialize_workout_summary(w: Workout) -> dict:
+    local_dt = to_local_dt(w.started_at)
     return {
         "id": w.id,
         "title": w.title,
@@ -63,10 +164,69 @@ def serialize_workout_summary(w: Workout) -> dict:
         "duration_minutes": w.duration_minutes,
         "exercise_count": len(w.exercises),
         "is_completed": w.is_completed,
-        "date_label": w.started_at.strftime("%b %d, %Y"),
-        "time_label": w.started_at.strftime("%H:%M"),
+        "date_label": local_dt.strftime("%b %d, %Y"),
+        "time_label": local_dt.strftime("%H:%M"),
     }
 
+
+# --- Public Routes (Health & Login) ---
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
+
+
+@app.get("/login", response_class=HTMLResponse)
+def login_page(request: Request, next: str = "/"):
+    if request.session.get("authenticated"):
+        return RedirectResponse(url="/", status_code=303)
+    safe_next = next if next.startswith("/") and not next.startswith("//") else "/"
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+        context={"error": None, "next_url": safe_next},
+    )
+
+
+@app.post("/login", response_class=HTMLResponse)
+async def login_submit(request: Request):
+    ip = get_client_ip(request)
+    form = await request.form()
+    username = str(form.get("username", ""))
+    password = str(form.get("password", ""))
+    next_url = str(form.get("next", "/"))
+    safe_next = next_url if next_url.startswith("/") and not next_url.startswith("//") else "/"
+
+    if is_rate_limited(ip):
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html",
+            context={"error": "Too many failed attempts. Try again in 15 minutes.", "next_url": safe_next},
+            status_code=429,
+        )
+
+    if verify_credentials(username, password):
+        clear_failed_logins(ip)
+        request.session["authenticated"] = True
+        request.session["user"] = ADMIN_USERNAME
+        return RedirectResponse(url=safe_next, status_code=303)
+
+    record_failed_login(ip)
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+        context={"error": "Invalid username or password.", "next_url": safe_next},
+        status_code=401,
+    )
+
+
+@app.post("/logout")
+def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse(url="/login", status_code=303)
+
+
+# --- Protected App Routes ---
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, session: Session = Depends(get_session)):
@@ -87,14 +247,14 @@ def home(request: Request, session: Session = Depends(get_session)):
     total_exercises = session.exec(select(func.count(Exercise.id))).one()
     total_sets = session.exec(select(func.count(WorkoutSet.id))).one()
 
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(LOCAL_TZ).date()
     monday = today - timedelta(days=today.weekday())
     sunday = monday + timedelta(days=6)
 
     all_workouts = session.exec(select(Workout).order_by(Workout.started_at.asc())).all()
     week_map: dict[str, list[dict]] = {}
     for w in all_workouts:
-        w_date = w.started_at.date()
+        w_date = to_local_dt(w.started_at).date()
         if monday <= w_date <= sunday:
             key = w_date.isoformat()
             week_map.setdefault(key, []).append(serialize_workout_summary(w))
@@ -125,12 +285,13 @@ def home(request: Request, session: Session = Depends(get_session)):
         "week_range": f"{monday.strftime('%b %d')} – {sunday.strftime('%b %d')}",
     })
 
+
 @app.get("/history", response_class=HTMLResponse)
 def history_page(request: Request, session: Session = Depends(get_session)):
     all_workouts = session.exec(select(Workout).order_by(Workout.started_at.desc())).all()
     workouts_by_date: dict[str, list[dict]] = {}
     for w in all_workouts:
-        key = w.started_at.strftime("%Y-%m-%d")
+        key = to_local_dt(w.started_at).strftime("%Y-%m-%d")
         workouts_by_date.setdefault(key, []).append(serialize_workout_summary(w))
 
     return templates.TemplateResponse(
@@ -142,9 +303,11 @@ def history_page(request: Request, session: Session = Depends(get_session)):
         },
     )
 
+
 @app.get("/workouts/new", response_class=HTMLResponse)
 def new_workout_page(request: Request):
     return templates.TemplateResponse(request=request, name="new_workout.html")
+
 
 @app.get("/exercises", response_class=HTMLResponse)
 def exercises_page(
@@ -167,7 +330,6 @@ def exercises_page(
 
     exercises = session.exec(query).all()
     db_muscles = [m for m in session.exec(select(Exercise.muscle_group).distinct()).all() if m]
-    # Standard groups first, followed by any legacy custom groups already in the DB
     all_muscles = list(STANDARD_MUSCLE_GROUPS) + [m for m in db_muscles if m not in STANDARD_MUSCLE_GROUPS]
 
     grouped: OrderedDict[str, dict] = OrderedDict()
@@ -213,6 +375,7 @@ def exercises_page(
         },
     )
 
+
 @app.get("/exercises/{exercise_id}", response_class=HTMLResponse)
 def exercise_detail(exercise_id: int, request: Request, session: Session = Depends(get_session)):
     exercise = session.get(Exercise, exercise_id)
@@ -242,6 +405,7 @@ def exercise_detail(exercise_id: int, request: Request, session: Session = Depen
         },
     )
 
+
 @app.post("/exercises/{exercise_id}/edit")
 async def edit_exercise(exercise_id: int, request: Request, session: Session = Depends(get_session)):
     exercise = session.get(Exercise, exercise_id)
@@ -261,6 +425,7 @@ async def edit_exercise(exercise_id: int, request: Request, session: Session = D
     session.commit()
     return RedirectResponse(url=f"/exercises/{exercise.id}", status_code=303)
 
+
 @app.post("/workouts")
 async def create_workout(request: Request, session: Session = Depends(get_session)):
     form = await request.form()
@@ -279,7 +444,7 @@ async def create_workout(request: Request, session: Session = Depends(get_sessio
         )
     else:
         try:
-            parsed_date = datetime.fromisoformat(str(form.get("started_at"))).replace(tzinfo=timezone.utc)
+            parsed_date = datetime.fromisoformat(str(form.get("started_at"))).replace(tzinfo=LOCAL_TZ).astimezone(timezone.utc)
         except (ValueError, TypeError):
             parsed_date = datetime.now(timezone.utc)
 
@@ -313,6 +478,7 @@ async def create_workout(request: Request, session: Session = Depends(get_sessio
     session.commit()
     return RedirectResponse(url=f"/workouts/{workout.id}?edit=1", status_code=303)
 
+
 @app.post("/workouts/{workout_id}/finish")
 async def finish_workout(workout_id: int, request: Request, session: Session = Depends(get_session)):
     workout = session.get(Workout, workout_id)
@@ -341,6 +507,7 @@ async def finish_workout(workout_id: int, request: Request, session: Session = D
     session.add(workout)
     session.commit()
     return RedirectResponse(url="/", status_code=303)
+
 
 @app.get("/workouts/{workout_id}", response_class=HTMLResponse)
 def workout_detail(
@@ -380,6 +547,7 @@ def workout_detail(
             "sets_by_we_json": json.dumps(sets_by_we),
         },
     )
+
 
 @app.post("/workouts/{workout_id}/exercises")
 async def add_exercise_to_workout(workout_id: int, request: Request, session: Session = Depends(get_session)):
@@ -423,6 +591,7 @@ async def add_exercise_to_workout(workout_id: int, request: Request, session: Se
         session.add(we)
         session.commit()
     return RedirectResponse(url=f"/workouts/{workout_id}?edit=1", status_code=303)
+
 
 # --- Async JSON Endpoints for Set Management ---
 
@@ -469,6 +638,7 @@ async def api_log_set(we_id: int, request: Request, session: Session = Depends(g
     session.refresh(new_set)
     return JSONResponse(serialize_set(new_set))
 
+
 @app.post("/api/sets/{set_id}/edit")
 async def api_edit_set(set_id: int, request: Request, session: Session = Depends(get_session)):
     workout_set = session.get(WorkoutSet, set_id)
@@ -509,6 +679,7 @@ async def api_edit_set(set_id: int, request: Request, session: Session = Depends
     session.refresh(workout_set)
     return JSONResponse(serialize_set(workout_set))
 
+
 @app.delete("/api/sets/{set_id}")
 def api_delete_set(set_id: int, session: Session = Depends(get_session)):
     workout_set = session.get(WorkoutSet, set_id)
@@ -531,6 +702,7 @@ def api_delete_set(set_id: int, session: Session = Depends(get_session)):
 
     return JSONResponse({"sets": [serialize_set(s) for s in remaining]})
 
+
 @app.post("/workouts/{workout_id}/delete")
 def delete_workout(workout_id: int, session: Session = Depends(get_session)):
     workout = session.get(Workout, workout_id)
@@ -540,6 +712,7 @@ def delete_workout(workout_id: int, session: Session = Depends(get_session)):
     session.commit()
     return RedirectResponse(url="/", status_code=303)
 
+
 @app.get("/export/csv")
 def download_csv(session: Session = Depends(get_session)):
     return Response(
@@ -548,11 +721,38 @@ def download_csv(session: Session = Depends(get_session)):
         headers={"Content-Disposition": "attachment; filename=workouts-export.csv"},
     )
 
+
+@app.get("/export/db")
+def download_db_backup():
+    if not DATABASE_URL.startswith("sqlite:///"):
+        raise HTTPException(status_code=400, detail="DB backup is only supported for SQLite.")
+
+    source_path = DATABASE_URL.replace("sqlite:///", "", 1)
+    tmp_file = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+    tmp_path = tmp_file.name
+    tmp_file.close()
+
+    src_conn = sqlite3.connect(source_path)
+    dst_conn = sqlite3.connect(tmp_path)
+    try:
+        src_conn.backup(dst_conn)
+    finally:
+        dst_conn.close()
+        src_conn.close()
+
+    timestamp = datetime.now(LOCAL_TZ).strftime("%Y-%m-%d")
+    return FileResponse(
+        path=tmp_path,
+        filename=f"liftlog-backup-{timestamp}.db",
+        media_type="application/octet-stream",
+        background=BackgroundTask(os.unlink, tmp_path),
+    )
+
+
 @app.get("/progress", response_class=HTMLResponse)
 def progress_page(request: Request, session: Session = Depends(get_session)):
     all_workouts = session.exec(select(Workout).order_by(Workout.started_at.desc())).all()
 
-    # Group distinct workout titles case-insensitively with session counts
     division_map: OrderedDict[str, dict] = OrderedDict()
     for w in all_workouts:
         clean = w.title.strip()
@@ -571,9 +771,11 @@ def progress_page(request: Request, session: Session = Depends(get_session)):
         context={"divisions": divisions},
     )
 
+
 @app.get("/api/progress/division")
 def division_progress_api(title: str, session: Session = Depends(get_session)):
     return get_workout_division_progress(session, title)
+
 
 @app.get("/api/progress/{exercise_id}")
 def exercise_progress_api(exercise_id: int, session: Session = Depends(get_session)):

@@ -1,13 +1,23 @@
-from sqlmodel import SQLModel, Session, create_engine
-from sqlalchemy import text
+from sqlalchemy import event, text
+from sqlmodel import Session, SQLModel, create_engine
 
-DATABASE_URL = "sqlite:///./workouts.db"
+from app.config import DATABASE_URL
 
 engine = create_engine(
     DATABASE_URL,
     echo=False,
     connect_args={"check_same_thread": False},
 )
+
+
+@event.listens_for(engine, "connect")
+def set_sqlite_pragmas(dbapi_connection, connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA journal_mode=WAL;")
+    cursor.execute("PRAGMA busy_timeout=5000;")
+    cursor.execute("PRAGMA foreign_keys=ON;")
+    cursor.close()
+
 
 def create_db_and_tables() -> None:
     SQLModel.metadata.create_all(engine)
@@ -54,6 +64,7 @@ def create_db_and_tables() -> None:
         workout_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(workouts)")).fetchall()]
         if "is_completed" not in workout_cols:
             conn.execute(text("ALTER TABLE workouts ADD COLUMN is_completed BOOLEAN NOT NULL DEFAULT 1"))
+
 
 def get_session():
     with Session(engine) as session:
