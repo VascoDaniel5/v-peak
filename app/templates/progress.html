@@ -48,16 +48,28 @@
         </div>
       </div>
 
-      <!-- Split-Level Charts -->
-      <div x-show="data && data.labels.length > 0" x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Split-Level Charts (Mean 1RM Progress first, then Volume & Sets side by side) -->
+      <div x-show="data && data.labels.length > 0" x-cloak class="space-y-6">
         <section class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-5">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-[#778DA9] mb-4">Total Working Volume per Session</h2>
-          <div class="h-56 relative"><canvas id="divVolumeCanvas"></canvas></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-[#778DA9]">Mean 1RM Progress vs. Previous Session (%)</h2>
+              <p class="text-[11px] text-[#778DA9]/80 mt-0.5">Average estimated 1RM variation across repeated exercises (green = positive, red = negative).</p>
+            </div>
+          </div>
+          <div class="h-56 relative"><canvas id="divMean1rmCanvas"></canvas></div>
         </section>
-        <section class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-5">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-[#778DA9] mb-4">Working Sets per Session</h2>
-          <div class="h-56 relative"><canvas id="divSetsCanvas"></canvas></div>
-        </section>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <section class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[#778DA9] mb-4">Total Working Volume per Session</h2>
+            <div class="h-56 relative"><canvas id="divVolumeCanvas"></canvas></div>
+          </section>
+          <section class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[#778DA9] mb-4">Working Sets per Session</h2>
+            <div class="h-56 relative"><canvas id="divSetsCanvas"></canvas></div>
+          </section>
+        </div>
       </div>
 
       <!-- Exercise Progression Inside This Division -->
@@ -148,6 +160,7 @@
     const divisions = window.PROGRESS_DIVISIONS || [];
 
     // Keep Chart.js instances outside Alpine's reactive proxy
+    let mean1rmChart = null;
     let volChart = null;
     let setsChart = null;
 
@@ -172,7 +185,6 @@
       async loadDivision(title) {
         this.selectedTitle = title;
 
-        // Persist selected division in the URL without reloading
         const url = new URL(window.location.href);
         url.searchParams.set('division', title);
         window.history.replaceState(null, '', url.toString());
@@ -189,23 +201,80 @@
       renderCharts() {
         if (!this.data || this.data.labels.length === 0) return;
 
+        const meanCanvas = document.getElementById('divMean1rmCanvas');
         const volCanvas = document.getElementById('divVolumeCanvas');
         const setsCanvas = document.getElementById('divSetsCanvas');
-        if (!volCanvas || !setsCanvas) return;
+        if (!meanCanvas || !volCanvas || !setsCanvas) return;
 
-        if (volChart) {
-          volChart.destroy();
-          volChart = null;
-        }
-        if (setsChart) {
-          setsChart.destroy();
-          setsChart = null;
-        }
+        if (mean1rmChart) { mean1rmChart.destroy(); mean1rmChart = null; }
+        if (volChart) { volChart.destroy(); volChart = null; }
+        if (setsChart) { setsChart.destroy(); setsChart = null; }
 
+        const existingMean = Chart.getChart(meanCanvas);
+        if (existingMean) existingMean.destroy();
         const existingVol = Chart.getChart(volCanvas);
         if (existingVol) existingVol.destroy();
         const existingSets = Chart.getChart(setsCanvas);
         if (existingSets) existingSets.destroy();
+
+        const deltas = this.data.mean_1rm_deltas || [];
+        const rawDeltas = this.data.mean_1rm_raw_deltas || [];
+        const comparedCounts = this.data.mean_1rm_compared_counts || [];
+
+        const barBgColors = deltas.map(v =>
+          v > 0 ? 'rgba(16, 185, 129, 0.75)' : (v < 0 ? 'rgba(239, 68, 68, 0.75)' : 'rgba(119, 141, 169, 0.45)')
+        );
+        const barBorderColors = deltas.map(v =>
+          v > 0 ? '#34D399' : (v < 0 ? '#F87171' : '#778DA9')
+        );
+
+        mean1rmChart = new Chart(meanCanvas, {
+          type: 'bar',
+          data: {
+            labels: this.data.labels,
+            datasets: [{
+              data: deltas,
+              backgroundColor: barBgColors,
+              borderColor: barBorderColors,
+              borderWidth: 1,
+              borderRadius: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const idx = ctx.dataIndex;
+                    const count = comparedCounts[idx] || 0;
+                    if (count === 0) return 'Baseline session (no previous 1RM to compare)';
+                    const pct = deltas[idx];
+                    const raw = rawDeltas[idx];
+                    const pctSign = pct > 0 ? '+' : '';
+                    const rawSign = raw > 0 ? '+' : '';
+                    return ` ${pctSign}${pct}% (avg ${rawSign}${raw} across ${count} ${count === 1 ? 'exercise' : 'exercises'})`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { color: '#778DA9' }, grid: { color: 'rgba(119,141,169,0.1)' } },
+              y: {
+                ticks: {
+                  color: '#778DA9',
+                  callback: (val) => (val > 0 ? '+' : '') + val + '%'
+                },
+                grid: {
+                  color: (ctx) => ctx.tick.value === 0 ? 'rgba(224,225,221,0.45)' : 'rgba(119,141,169,0.1)',
+                  lineWidth: (ctx) => ctx.tick.value === 0 ? 1.5 : 1
+                }
+              }
+            }
+          }
+        });
 
         const common = {
           responsive: true,
