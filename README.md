@@ -13,7 +13,7 @@ A personal, privacy-first, self-hosted workout tracker built with FastAPI, SQLMo
 
 ### Exercise Library
 * **Grouped Variants:** Exercises sharing the same name (e.g., *Leg Extension — Discs* vs. *Leg Extension — Bricks*) are grouped under a single card in the library, with variant switcher tabs on the detail page.
-* **Muscle Organization:** Filter and organize exercises by **Muscle Group** (`Chest`, `Back`, `Legs`, `Bicep`, `Tricep`, `Shoulders`) alongside detailed **Muscles Trained** notes.
+* **Muscle Organization:** Filter and organize exercises by **Muscle Group** (`Chest`, `Back`, `Legs`, `Bicep`, `Tricep`, `Shoulders`, `Abdomen`) alongside detailed **Muscles Trained** notes.
 * **Hover Previews & Full Stats:** Hover over any library card for quick stats (Best 1RM, heaviest weight, sessions, working sets), or click through for full charts, session history, and inline editing that updates across all workout logs.
 
 ### History & Progress Analytics

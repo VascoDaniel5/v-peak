@@ -44,7 +44,7 @@ from app.services.pr_calculator import (
 BASE_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
-STANDARD_MUSCLE_GROUPS = ["Chest", "Back", "Legs", "Bicep", "Tricep", "Shoulders"]
+STANDARD_MUSCLE_GROUPS = ["Chest", "Back", "Legs", "Bicep", "Tricep", "Shoulders", "Abdomen"]
 
 # In-memory login rate limiting (5 failed attempts per 15 minutes per IP)
 MAX_LOGIN_ATTEMPTS = 5
