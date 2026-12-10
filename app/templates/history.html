@@ -1,47 +1,47 @@
 {% extends "base.html" %}
-{% block title %}History — LiftLog{% endblock %}
+{% block title %}History — V-Peak{% endblock %}
 {% block content %}
 <div class="space-y-8" x-data="historyCalendar()" x-init="init()">
 
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#778DA9]/30">
+  <div class="vp-page-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-      <h1 class="text-3xl font-bold text-[#E0E1DD]">Workout History</h1>
-      <p class="text-sm text-[#778DA9] mt-1">{{ total_workouts }} lifetime sessions logged</p>
+      <h1 class="text-3xl font-extrabold tracking-tight text-[var(--vp-text)]">Workout History</h1>
+      <p class="text-sm text-[var(--vp-text-muted)] mt-1">{{ total_workouts }} lifetime sessions logged</p>
     </div>
-    <a href="/workouts/new" class="px-4 py-2 rounded-md bg-[#778DA9] hover:bg-[#E0E1DD] text-[#0D1B2A] font-bold text-xs uppercase transition self-start">
+    <a href="/workouts/new" class="vp-btn vp-btn-green px-4 py-2 text-xs uppercase tracking-wider self-start">
       + New Session
     </a>
   </div>
 
   <!-- Monthly Summary Bar -->
   <div class="grid grid-cols-2 gap-4">
-    <div class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-4">
-      <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Sessions This Month</div>
-      <div class="text-2xl font-bold text-[#E0E1DD] mt-1" x-text="monthStats.count"></div>
+    <div class="vp-stat-card p-4">
+      <div class="vp-stat-label">Sessions This Month</div>
+      <div class="vp-stat-value text-2xl mt-1 text-[var(--vp-blue-bright)]" x-text="monthStats.count"></div>
     </div>
-    <div class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-4">
-      <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Active Days This Month</div>
-      <div class="text-2xl font-bold text-[#E0E1DD] mt-1" x-text="monthStats.activeDays"></div>
+    <div class="vp-stat-card p-4">
+      <div class="vp-stat-label">Active Days This Month</div>
+      <div class="vp-stat-value text-2xl mt-1 text-[var(--vp-green)]" x-text="monthStats.activeDays"></div>
     </div>
   </div>
 
   <!-- Calendar Card -->
-  <section class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-5 shadow-lg shadow-[#000000]/20">
+  <section class="vp-card p-5">
     <!-- Month Controls -->
     <div class="flex items-center justify-between mb-5">
-      <button type="button" @click="prevMonth()" class="px-3 py-1.5 rounded-md border border-[#778DA9]/40 hover:border-[#E0E1DD] text-[#778DA9] hover:text-[#E0E1DD] text-xs font-bold uppercase transition cursor-pointer">
+      <button type="button" @click="prevMonth()" class="vp-btn vp-btn-outline px-3 py-1.5 text-xs uppercase tracking-wider">
         &larr; Prev
       </button>
 
       <div class="text-center">
-        <h2 class="text-lg font-bold text-[#E0E1DD]" x-text="monthLabel"></h2>
+        <h2 class="text-lg font-bold text-[var(--vp-text)]" x-text="monthLabel"></h2>
       </div>
 
       <div class="flex items-center gap-2">
-        <button type="button" @click="goToday()" class="px-3 py-1.5 rounded-md bg-[#778DA9]/20 hover:bg-[#778DA9]/40 text-[#E0E1DD] text-xs font-bold uppercase transition cursor-pointer">
+        <button type="button" @click="goToday()" class="vp-btn vp-btn-soft px-3 py-1.5 text-xs uppercase tracking-wider">
           Today
         </button>
-        <button type="button" @click="nextMonth()" class="px-3 py-1.5 rounded-md border border-[#778DA9]/40 hover:border-[#E0E1DD] text-[#778DA9] hover:text-[#E0E1DD] text-xs font-bold uppercase transition cursor-pointer">
+        <button type="button" @click="nextMonth()" class="vp-btn vp-btn-outline px-3 py-1.5 text-xs uppercase tracking-wider">
           Next &rarr;
         </button>
       </div>
@@ -50,7 +50,7 @@
     <!-- Weekday Headers (Mon-Sun) -->
     <div class="grid grid-cols-7 gap-2 mb-2 text-center">
       <template x-for="d in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']" :key="d">
-        <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9] py-1" x-text="d"></div>
+        <div class="vp-section-title py-1" x-text="d"></div>
       </template>
     </div>
 
@@ -67,21 +67,20 @@
           <template x-if="!cell.empty">
             <button type="button"
               @click="selectDate(cell.dateStr)"
-              class="w-full h-12 sm:h-14 rounded-lg border flex flex-col items-center justify-center transition cursor-pointer relative"
+              class="vp-day-cell w-full h-12 sm:h-14 flex flex-col items-center justify-center cursor-pointer relative"
               :class="{
-                'bg-emerald-500/20 border-emerald-400/70 hover:bg-emerald-500/30': cell.workouts.length > 0 && selectedDate !== cell.dateStr,
-                'bg-emerald-500 text-[#0D1B2A] border-emerald-300 font-bold': cell.workouts.length > 0 && selectedDate === cell.dateStr,
-                'bg-[#778DA9]/20 border-[#E0E1DD]': cell.workouts.length === 0 && selectedDate === cell.dateStr,
-                'border-[#778DA9]/20 hover:border-[#778DA9]/50': cell.workouts.length === 0 && selectedDate !== cell.dateStr,
-                'ring-1 ring-[#E0E1DD]': cell.isToday && selectedDate !== cell.dateStr
+                'has-workout': cell.workouts.length > 0 && selectedDate !== cell.dateStr,
+                'is-selected-workout font-bold': cell.workouts.length > 0 && selectedDate === cell.dateStr,
+                'is-selected-empty': cell.workouts.length === 0 && selectedDate === cell.dateStr,
+                'is-today': cell.isToday && selectedDate !== cell.dateStr
               }">
-              <span class="text-sm font-semibold"
-                    :class="cell.workouts.length > 0 && selectedDate === cell.dateStr ? 'text-[#0D1B2A]' : (cell.workouts.length > 0 || cell.isToday ? 'text-[#E0E1DD]' : 'text-[#778DA9]')"
+              <span class="vp-num text-sm font-semibold"
+                    :class="cell.workouts.length > 0 && selectedDate === cell.dateStr ? 'text-[#06120b]' : (cell.workouts.length > 0 || cell.isToday ? 'text-[var(--vp-text)]' : 'text-[var(--vp-text-muted)]')"
                     x-text="cell.day"></span>
               <div class="flex items-center gap-0.5 mt-1" x-show="cell.workouts.length > 0">
                 <template x-for="n in Math.min(cell.workouts.length, 3)" :key="n">
                   <span class="w-1.5 h-1.5 rounded-full"
-                        :class="selectedDate === cell.dateStr ? 'bg-[#0D1B2A]' : 'bg-emerald-400'"></span>
+                        :class="selectedDate === cell.dateStr ? 'bg-[#06120b]' : 'bg-[var(--vp-green)]'"></span>
                 </template>
               </div>
             </button>
@@ -94,9 +93,9 @@
   <!-- Selected Day / Month Sessions List -->
   <section class="space-y-4">
     <div class="flex items-center justify-between">
-      <h3 class="text-lg font-bold text-[#E0E1DD]" x-text="selectedDate ? ('Sessions on ' + selectedDate) : ('All Sessions in ' + monthLabel)"></h3>
+      <h3 class="text-lg font-bold text-[var(--vp-text)]" x-text="selectedDate ? ('Sessions on ' + selectedDate) : ('All Sessions in ' + monthLabel)"></h3>
       <button type="button" x-show="selectedDate" x-cloak @click="selectedDate = null"
-        class="text-xs font-bold uppercase tracking-wider text-[#778DA9] hover:text-[#E0E1DD] transition cursor-pointer">
+        class="vp-back-link cursor-pointer">
         Show Entire Month
       </button>
     </div>
@@ -104,13 +103,13 @@
     <template x-if="displayedWorkouts.length > 0">
       <div class="space-y-3">
         <template x-for="w in displayedWorkouts" :key="w.id">
-          <a :href="'/workouts/' + w.id" class="block bg-[#0D1B2A] border border-[#778DA9]/30 hover:border-[#E0E1DD] rounded-xl p-5 transition group">
+          <a :href="'/workouts/' + w.id" class="vp-card-interactive block p-5 group">
             <div class="flex items-center justify-between gap-4">
               <div>
-                <h4 class="font-bold text-[#E0E1DD] group-hover:text-white transition" x-text="w.title"></h4>
-                <p class="text-xs text-[#778DA9] mt-1" x-text="w.date_label + ' at ' + w.time_label + ' • ' + w.location + ' • ' + w.duration_minutes + ' min'"></p>
+                <h4 class="font-bold text-[var(--vp-text)] group-hover:text-[var(--vp-blue-bright)] transition" x-text="w.title"></h4>
+                <p class="text-xs text-[var(--vp-text-muted)] mt-1" x-text="w.date_label + ' at ' + w.time_label + ' • ' + w.location + ' • ' + w.duration_minutes + ' min'"></p>
               </div>
-              <span class="shrink-0 text-[10px] font-bold uppercase px-3 py-1.5 rounded bg-[#778DA9]/20 text-[#E0E1DD]" x-text="w.exercise_count + ' exercises'"></span>
+              <span class="vp-badge vp-badge-muted shrink-0" x-text="w.exercise_count + ' exercises'"></span>
             </div>
           </a>
         </template>
@@ -118,7 +117,7 @@
     </template>
 
     <template x-if="displayedWorkouts.length === 0">
-      <div class="text-center py-10 border border-dashed border-[#778DA9]/40 rounded-xl text-[#778DA9] text-sm">
+      <div class="vp-empty-state py-10 text-sm">
         <span x-text="selectedDate ? 'No workouts logged on this date.' : 'No workouts logged in ' + monthLabel + '.'"></span>
       </div>
     </template>

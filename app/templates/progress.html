@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Progress — LiftLog{% endblock %}
+{% block title %}Progress — V-Peak{% endblock %}
 {% block content %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
 
 <div class="space-y-8" x-data="divisionProgress()" x-init="init()">
-  <div class="pb-6 border-b border-[#778DA9]/30">
-    <h1 class="text-3xl font-bold text-[#E0E1DD]">Training Division Progress</h1>
-    <p class="text-sm text-[#778DA9] mt-1">
+  <div class="vp-page-header">
+    <h1 class="text-3xl font-extrabold tracking-tight text-[var(--vp-text)]">Training Division Progress</h1>
+    <p class="text-sm text-[var(--vp-text-muted)] mt-1">
       Track session volume, duration, and exercise progression grouped by workout name (Push, Pull, Legs, Upper, etc.).
     </p>
   </div>
@@ -18,11 +18,11 @@
         <template x-for="div in divisions" :key="div.title">
           <button type="button"
             @click="loadDivision(div.title)"
-            class="px-4 py-2 rounded-lg text-xs font-bold transition border cursor-pointer flex items-center gap-2"
-            :class="selectedTitle === div.title ? 'bg-[#778DA9] text-[#0D1B2A] border-[#778DA9]' : 'bg-[#0D1B2A] text-[#778DA9] border-[#778DA9]/40 hover:border-[#E0E1DD] hover:text-[#E0E1DD]'">
+            class="vp-pill"
+            :class="selectedTitle === div.title ? 'is-active' : ''">
             <span x-text="div.title"></span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded"
-                  :class="selectedTitle === div.title ? 'bg-[#0D1B2A]/20 text-[#0D1B2A]' : 'bg-[#778DA9]/20 text-[#E0E1DD]'"
+            <span class="vp-num text-[10px] px-1.5 py-0.5 rounded"
+                  :class="selectedTitle === div.title ? 'bg-black/25 text-white' : 'bg-[var(--vp-bg-subtle)] text-[var(--vp-text-secondary)]'"
                   x-text="div.count"></span>
           </button>
         </template>
@@ -30,58 +30,58 @@
 
       <!-- Summary Cards -->
       <div x-show="data" x-cloak class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-4">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Sessions</div>
-          <div class="text-2xl font-bold text-[#E0E1DD] mt-1" x-text="data?.summary.total_sessions"></div>
+        <div class="vp-stat-card p-4">
+          <div class="vp-stat-label">Sessions</div>
+          <div class="vp-stat-value text-2xl mt-1" x-text="data?.summary.total_sessions"></div>
         </div>
-        <div class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-4">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Avg Volume</div>
-          <div class="text-2xl font-bold text-[#E0E1DD] mt-1" x-text="data?.summary.avg_volume || '—'"></div>
+        <div class="vp-stat-card p-4">
+          <div class="vp-stat-label">Avg Volume</div>
+          <div class="vp-stat-value text-2xl text-[var(--vp-blue-bright)] mt-1" x-text="data?.summary.avg_volume || '—'"></div>
         </div>
-        <div class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-4">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Best Volume</div>
-          <div class="text-2xl font-bold text-[#E0E1DD] mt-1" x-text="data?.summary.best_volume || '—'"></div>
+        <div class="vp-stat-card p-4">
+          <div class="vp-stat-label">Best Volume</div>
+          <div class="vp-stat-value text-2xl text-[var(--vp-green)] mt-1" x-text="data?.summary.best_volume || '—'"></div>
         </div>
-        <div class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-4">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Avg Duration</div>
-          <div class="text-2xl font-bold text-[#E0E1DD] mt-1" x-text="data?.summary.avg_duration ? (data.summary.avg_duration + ' min') : '—'"></div>
+        <div class="vp-stat-card p-4">
+          <div class="vp-stat-label">Avg Duration</div>
+          <div class="vp-stat-value text-2xl mt-1" x-text="data?.summary.avg_duration ? (data.summary.avg_duration + ' min') : '—'"></div>
         </div>
       </div>
 
       <!-- Split-Level Charts (Mean 1RM Progress first, then Volume & Sets side by side) -->
       <div x-show="data && data.labels.length > 0" x-cloak class="space-y-6">
-        <section class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-5">
+        <section class="vp-card p-5">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
-              <h2 class="text-xs font-bold uppercase tracking-wider text-[#778DA9]">Mean 1RM Progress vs. Previous Session (%)</h2>
-              <p class="text-[11px] text-[#778DA9]/80 mt-0.5">Average estimated 1RM variation across repeated exercises (green = positive, red = negative).</p>
+              <h2 class="vp-section-title">Mean 1RM Progress vs. Previous Session (%)</h2>
+              <p class="text-[11px] text-[var(--vp-text-dim)] mt-0.5">Average estimated 1RM variation across repeated exercises (green = positive, red = negative).</p>
             </div>
           </div>
           <div class="h-56 relative"><canvas id="divMean1rmCanvas"></canvas></div>
         </section>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <section class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-5">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-[#778DA9] mb-4">Total Working Volume per Session</h2>
+          <section class="vp-card p-5">
+            <h2 class="vp-section-title mb-4">Total Working Volume per Session</h2>
             <div class="h-56 relative"><canvas id="divVolumeCanvas"></canvas></div>
           </section>
-          <section class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-5">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-[#778DA9] mb-4">Working Sets per Session</h2>
+          <section class="vp-card p-5">
+            <h2 class="vp-section-title mb-4">Working Sets per Session</h2>
             <div class="h-56 relative"><canvas id="divSetsCanvas"></canvas></div>
           </section>
         </div>
       </div>
 
       <!-- Exercise Progression Inside This Division -->
-      <section x-show="data && data.exercises.length > 0" x-cloak class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-5 space-y-4">
+      <section x-show="data && data.exercises.length > 0" x-cloak class="vp-card p-5 space-y-4">
         <div>
-          <h2 class="text-lg font-bold text-[#E0E1DD]">Exercise Progress in <span x-text="selectedTitle"></span></h2>
-          <p class="text-xs text-[#778DA9] mt-0.5">Click any exercise to open its full chart and history.</p>
+          <h2 class="text-lg font-bold text-[var(--vp-text)]">Exercise Progress in <span class="text-[var(--vp-blue-bright)]" x-text="selectedTitle"></span></h2>
+          <p class="text-xs text-[var(--vp-text-muted)] mt-0.5">Click any exercise to open its full chart and history.</p>
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9] border-b border-[#778DA9]/30">
+          <table class="vp-table vp-table-hover text-sm">
+            <thead>
               <tr>
                 <th class="py-2.5 pr-3">Exercise</th>
                 <th class="py-2.5 px-3">Group</th>
@@ -91,33 +91,33 @@
                 <th class="py-2.5 pl-3 text-right">Heaviest</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-[#778DA9]/15">
+            <tbody>
               <template x-for="ex in data.exercises" :key="ex.id">
-                <tr class="hover:bg-[#778DA9]/10 transition">
+                <tr>
                   <td class="py-3 pr-3">
-                    <a :href="'/exercises/' + ex.id" class="font-bold text-[#E0E1DD] hover:underline" x-text="ex.name"></a>
-                    <div class="text-[10px] text-[#778DA9]" x-text="ex.machine_type + (ex.machine_make ? ' • ' + ex.machine_make : '')"></div>
+                    <a :href="'/exercises/' + ex.id" class="font-bold text-[var(--vp-text)] hover:text-[var(--vp-blue-bright)] transition" x-text="ex.name"></a>
+                    <div class="text-[10px] text-[var(--vp-text-muted)]" x-text="ex.machine_type + (ex.machine_make ? ' • ' + ex.machine_make : '')"></div>
                   </td>
-                  <td class="py-3 px-3 text-xs text-[#778DA9]" x-text="ex.muscle_group"></td>
-                  <td class="py-3 px-3 text-xs text-[#E0E1DD]" x-text="ex.sessions"></td>
-                  <td class="py-3 px-3 text-xs">
+                  <td class="py-3 px-3 text-xs text-[var(--vp-text-muted)]" x-text="ex.muscle_group"></td>
+                  <td class="py-3 px-3 text-xs vp-num text-[var(--vp-text)]" x-text="ex.sessions"></td>
+                  <td class="py-3 px-3 text-xs vp-num">
                     <template x-if="ex.first_1rm > 0">
                       <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-[#778DA9]" x-text="ex.first_1rm"></span>
-                        <span class="text-[#778DA9]">&rarr;</span>
-                        <span class="font-bold text-[#E0E1DD]" x-text="ex.latest_1rm"></span>
+                        <span class="text-[var(--vp-text-muted)]" x-text="ex.first_1rm"></span>
+                        <span class="text-[var(--vp-text-dim)]">&rarr;</span>
+                        <span class="font-bold text-[var(--vp-text)]" x-text="ex.latest_1rm"></span>
                         <span x-show="ex.delta_1rm !== 0"
-                              class="text-[10px] font-bold px-1.5 py-0.5 rounded"
-                              :class="ex.delta_1rm > 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'"
+                              class="vp-badge !py-0.5 !px-1.5"
+                              :class="ex.delta_1rm > 0 ? 'vp-badge-green' : 'vp-badge-danger'"
                               x-text="(ex.delta_1rm > 0 ? '+' : '') + ex.delta_1rm"></span>
                       </div>
                     </template>
                     <template x-if="ex.first_1rm === 0">
-                      <span class="text-[#778DA9]">—</span>
+                      <span class="text-[var(--vp-text-dim)]">—</span>
                     </template>
                   </td>
-                  <td class="py-3 px-3 font-bold text-[#E0E1DD]" x-text="ex.best_1rm || '—'"></td>
-                  <td class="py-3 pl-3 text-right text-[#E0E1DD]" x-text="ex.heaviest_weight || '—'"></td>
+                  <td class="py-3 px-3 font-bold vp-num text-[var(--vp-green)]" x-text="ex.best_1rm || '—'"></td>
+                  <td class="py-3 pl-3 text-right vp-num text-[var(--vp-text)]" x-text="ex.heaviest_weight || '—'"></td>
                 </tr>
               </template>
             </tbody>
@@ -127,17 +127,17 @@
 
       <!-- Sessions in This Division -->
       <section x-show="data && data.sessions.length > 0" x-cloak class="space-y-3">
-        <h2 class="text-lg font-bold text-[#E0E1DD]">Logged <span x-text="selectedTitle"></span> Sessions</h2>
+        <h2 class="text-lg font-bold text-[var(--vp-text)]">Logged <span x-text="selectedTitle"></span> Sessions</h2>
         <template x-for="s in data.sessions" :key="s.id">
-          <a :href="'/workouts/' + s.id" class="block bg-[#0D1B2A] border border-[#778DA9]/30 hover:border-[#E0E1DD] rounded-xl p-4 transition">
+          <a :href="'/workouts/' + s.id" class="vp-card-interactive block p-4 group">
             <div class="flex items-center justify-between gap-4">
               <div>
-                <div class="font-bold text-[#E0E1DD]" x-text="s.date_label"></div>
-                <div class="text-xs text-[#778DA9] mt-0.5" x-text="s.location + ' • ' + s.duration_minutes + ' min • ' + s.exercise_count + ' exercises'"></div>
+                <div class="font-bold text-[var(--vp-text)] group-hover:text-[var(--vp-blue-bright)] transition" x-text="s.date_label"></div>
+                <div class="text-xs text-[var(--vp-text-muted)] mt-0.5" x-text="s.location + ' • ' + s.duration_minutes + ' min • ' + s.exercise_count + ' exercises'"></div>
               </div>
               <div class="text-right shrink-0">
-                <div class="text-[10px] font-bold uppercase text-[#778DA9]">Volume</div>
-                <div class="text-sm font-bold text-[#E0E1DD]" x-text="s.volume"></div>
+                <div class="vp-stat-label">Volume</div>
+                <div class="vp-num text-sm font-bold text-[var(--vp-blue-bright)]" x-text="s.volume"></div>
               </div>
             </div>
           </a>
@@ -147,7 +147,7 @@
   </template>
 
   <template x-if="divisions.length === 0">
-    <div class="text-center py-12 border border-dashed border-[#778DA9]/40 rounded-xl text-[#778DA9] text-sm">
+    <div class="vp-empty-state py-12 text-sm">
       No workouts logged yet. Log a few sessions to see your division progress here.
     </div>
   </template>
@@ -222,10 +222,10 @@
         const comparedCounts = this.data.mean_1rm_compared_counts || [];
 
         const barBgColors = deltas.map(v =>
-          v > 0 ? 'rgba(16, 185, 129, 0.75)' : (v < 0 ? 'rgba(239, 68, 68, 0.75)' : 'rgba(119, 141, 169, 0.45)')
+          v > 0 ? 'rgba(0, 230, 118, 0.78)' : (v < 0 ? 'rgba(239, 68, 68, 0.78)' : 'rgba(136, 148, 166, 0.4)')
         );
         const barBorderColors = deltas.map(v =>
-          v > 0 ? '#34D399' : (v < 0 ? '#F87171' : '#778DA9')
+          v > 0 ? '#00E676' : (v < 0 ? '#F87171' : '#8894A6')
         );
 
         mean1rmChart = new Chart(meanCanvas, {
@@ -237,7 +237,7 @@
               backgroundColor: barBgColors,
               borderColor: barBorderColors,
               borderWidth: 1,
-              borderRadius: 4
+              borderRadius: 5
             }]
           },
           options: {
@@ -261,14 +261,14 @@
               }
             },
             scales: {
-              x: { ticks: { color: '#778DA9' }, grid: { color: 'rgba(119,141,169,0.1)' } },
+              x: { ticks: { color: '#8894A6' }, grid: { color: 'rgba(136, 148, 166, 0.1)' } },
               y: {
                 ticks: {
-                  color: '#778DA9',
+                  color: '#8894A6',
                   callback: (val) => (val > 0 ? '+' : '') + val + '%'
                 },
                 grid: {
-                  color: (ctx) => ctx.tick.value === 0 ? 'rgba(224,225,221,0.45)' : 'rgba(119,141,169,0.1)',
+                  color: (ctx) => ctx.tick.value === 0 ? 'rgba(243, 245, 248, 0.35)' : 'rgba(136, 148, 166, 0.1)',
                   lineWidth: (ctx) => ctx.tick.value === 0 ? 1.5 : 1
                 }
               }
@@ -281,8 +281,8 @@
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { ticks: { color: '#778DA9' }, grid: { color: 'rgba(119,141,169,0.1)' } },
-            y: { beginAtZero: true, ticks: { color: '#778DA9' }, grid: { color: 'rgba(119,141,169,0.1)' } }
+            x: { ticks: { color: '#8894A6' }, grid: { color: 'rgba(136, 148, 166, 0.1)' } },
+            y: { beginAtZero: true, ticks: { color: '#8894A6' }, grid: { color: 'rgba(136, 148, 166, 0.1)' } }
           }
         };
 
@@ -292,8 +292,11 @@
             labels: this.data.labels,
             datasets: [{
               data: this.data.volumes,
-              borderColor: '#E0E1DD',
-              backgroundColor: 'rgba(119,141,169,0.2)',
+              borderColor: '#3B82F6',
+              backgroundColor: 'rgba(59, 130, 246, 0.16)',
+              pointBackgroundColor: '#60A5FA',
+              pointBorderColor: '#090B0E',
+              pointRadius: 3.5,
               tension: 0.25,
               fill: true
             }]
@@ -307,8 +310,10 @@
             labels: this.data.labels,
             datasets: [{
               data: this.data.working_sets,
-              backgroundColor: '#778DA9',
-              borderRadius: 4
+              backgroundColor: 'rgba(0, 230, 118, 0.72)',
+              borderColor: '#00E676',
+              borderWidth: 1,
+              borderRadius: 5
             }]
           },
           options: common

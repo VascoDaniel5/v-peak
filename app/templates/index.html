@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Dashboard — LiftLog{% endblock %}
+{% block title %}Dashboard — V-Peak{% endblock %}
 {% block content %}
 <div class="space-y-8">
 
@@ -7,19 +7,19 @@
   {% if active_workouts %}
   <div class="space-y-3">
     {% for aw in active_workouts %}
-    <div class="bg-emerald-500/15 border border-emerald-400/70 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg shadow-black/20">
+    <div class="vp-live-banner p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Workout In Progress</span>
+          <span class="vp-live-dot"></span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--vp-green)]">Workout In Progress</span>
         </div>
-        <h2 class="text-xl font-bold text-[#E0E1DD] mt-1">{{ aw.title }}</h2>
-        <p class="text-xs text-[#778DA9] mt-0.5">
+        <h2 class="text-xl font-bold text-[var(--vp-text)] mt-1">{{ aw.title }}</h2>
+        <p class="text-xs text-[var(--vp-text-muted)] mt-0.5">
           Started {{ aw.started_at.strftime("%H:%M") }} &bull; {{ aw.location }} &bull; {{ aw.exercises|length }} exercises logged
         </p>
       </div>
       <a href="/workouts/{{ aw.id }}?edit=1"
-         class="px-5 py-2.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-[#0D1B2A] font-bold text-xs uppercase tracking-wider text-center transition shrink-0">
+         class="vp-btn vp-btn-green px-5 py-2.5 text-xs uppercase tracking-wider shrink-0">
         Resume Workout &rarr;
       </a>
     </div>
@@ -27,44 +27,52 @@
   </div>
   {% endif %}
 
-  <section class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-8 shadow-lg shadow-[#000000]/20 text-center">
-    <h1 class="text-3xl font-bold text-[#E0E1DD] mb-4">Welcome to LiftLog</h1>
-    <p class="text-[#778DA9] text-sm leading-relaxed max-w-xl mx-auto">
-      Your personal, privacy-first workout tracker. Build your custom exercise library, track advanced set types like Clusters and Failure sets, and visualize your 1RM progression over time.
-      All data stays securely on your device.
+  <!-- Hero Section -->
+  <section class="vp-hero-card p-8 text-center">
+    <div class="inline-flex items-center gap-2 vp-badge vp-badge-blue mb-3">
+      Performance Hub
+    </div>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--vp-text)] mb-3">
+      Welcome to V-<span class="vp-brand-accent">Peak</span>
+    </h1>
+    <p class="text-[var(--vp-text-muted)] text-sm leading-relaxed max-w-xl mx-auto">
+      Your personal, privacy-first strength tracker. Build your custom exercise library, log advanced set types like Clusters and Failure sets, and visualize your 1RM progression over time.
     </p>
-    <div class="mt-6">
-      <a href="/workouts/new" class="inline-block px-6 py-3 rounded-md bg-[#778DA9] hover:bg-[#E0E1DD] text-[#0D1B2A] font-bold text-sm transition">
+    <div class="mt-6 flex flex-wrap justify-center gap-3">
+      <a href="/workouts/new" class="vp-btn vp-btn-green px-6 py-3 text-sm">
         Start a New Session
+      </a>
+      <a href="/progress" class="vp-btn vp-btn-outline px-5 py-3 text-sm">
+        View Progress
       </a>
     </div>
   </section>
 
   <!-- Lifetime Stats -->
   <div class="grid grid-cols-3 gap-4">
-    <div class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-4 sm:p-5 text-center">
-      <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Total Workouts</div>
-      <div class="text-2xl sm:text-3xl font-bold text-[#E0E1DD] mt-2">{{ stats.workouts }}</div>
+    <div class="vp-stat-card p-4 sm:p-5 text-center">
+      <div class="vp-stat-label">Total Workouts</div>
+      <div class="vp-stat-value text-2xl sm:text-3xl mt-2">{{ stats.workouts }}</div>
     </div>
-    <div class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-4 sm:p-5 text-center">
-      <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Sets Logged</div>
-      <div class="text-2xl sm:text-3xl font-bold text-[#E0E1DD] mt-2">{{ stats.sets }}</div>
+    <div class="vp-stat-card p-4 sm:p-5 text-center">
+      <div class="vp-stat-label">Sets Logged</div>
+      <div class="vp-stat-value text-2xl sm:text-3xl mt-2 text-[var(--vp-blue-bright)]">{{ stats.sets }}</div>
     </div>
-    <div class="bg-[#0D1B2A] border border-[#778DA9]/30 shadow-lg rounded-xl p-4 sm:p-5 text-center">
-      <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Exercises</div>
-      <div class="text-2xl sm:text-3xl font-bold text-[#E0E1DD] mt-2">{{ stats.exercises }}</div>
+    <div class="vp-stat-card p-4 sm:p-5 text-center">
+      <div class="vp-stat-label">Exercises</div>
+      <div class="vp-stat-value text-2xl sm:text-3xl mt-2 text-[var(--vp-green)]">{{ stats.exercises }}</div>
     </div>
   </div>
 
   <!-- Weekly Calendar Preview -->
-  <section class="bg-[#0D1B2A] border border-[#778DA9]/30 rounded-xl p-5 shadow-lg shadow-[#000000]/20"
+  <section class="vp-card p-5"
            x-data="{ selectedDate: null, weekMap: window.WEEK_WORKOUTS || {} }">
     <div class="flex items-center justify-between mb-4">
       <div>
-        <h2 class="text-sm font-bold uppercase tracking-wider text-[#E0E1DD]">This Week</h2>
-        <p class="text-[11px] text-[#778DA9] mt-0.5">{{ week_range }}</p>
+        <h2 class="text-sm font-bold uppercase tracking-wider text-[var(--vp-text)]">This Week</h2>
+        <p class="text-[11px] text-[var(--vp-text-muted)] mt-0.5">{{ week_range }}</p>
       </div>
-      <a href="/history" class="text-xs font-bold uppercase tracking-wider text-[#778DA9] hover:text-[#E0E1DD] transition">
+      <a href="/history" class="vp-back-link">
         Full Calendar &rarr;
       </a>
     </div>
@@ -75,38 +83,38 @@
         {% if count == 1 %}
           <a href="/workouts/{{ day.workouts[0].id }}"
              title="{{ day.workouts[0].title }}"
-             class="flex flex-col items-center justify-center py-3 rounded-lg border transition bg-emerald-500/15 border-emerald-400/60 hover:bg-emerald-500/25 {% if day.is_today %}ring-1 ring-[#E0E1DD]{% endif %}">
-            <span class="text-[10px] font-bold uppercase text-[#778DA9]">{{ day.name }}</span>
-            <span class="text-base font-bold text-[#E0E1DD] mt-0.5">{{ day.day_num }}</span>
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5"></span>
+             class="vp-day-cell has-workout flex flex-col items-center justify-center py-3 {% if day.is_today %}is-today{% endif %}">
+            <span class="text-[10px] font-bold uppercase text-[var(--vp-text-muted)]">{{ day.name }}</span>
+            <span class="vp-num text-base font-bold text-[var(--vp-text)] mt-0.5">{{ day.day_num }}</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--vp-green)] mt-1.5"></span>
           </a>
         {% elif count > 1 %}
           <button type="button"
                   @click="selectedDate = (selectedDate === '{{ day.date_str }}' ? null : '{{ day.date_str }}')"
-                  class="flex flex-col items-center justify-center py-3 rounded-lg border transition cursor-pointer bg-emerald-500/15 border-emerald-400/60 hover:bg-emerald-500/25 {% if day.is_today %}ring-1 ring-[#E0E1DD]{% endif %}">
-            <span class="text-[10px] font-bold uppercase text-[#778DA9]">{{ day.name }}</span>
-            <span class="text-base font-bold text-[#E0E1DD] mt-0.5">{{ day.day_num }}</span>
-            <span class="text-[9px] font-bold text-emerald-400 mt-1">{{ count }}x</span>
+                  class="vp-day-cell has-workout flex flex-col items-center justify-center py-3 cursor-pointer {% if day.is_today %}is-today{% endif %}">
+            <span class="text-[10px] font-bold uppercase text-[var(--vp-text-muted)]">{{ day.name }}</span>
+            <span class="vp-num text-base font-bold text-[var(--vp-text)] mt-0.5">{{ day.day_num }}</span>
+            <span class="text-[9px] font-bold text-[var(--vp-green)] mt-1">{{ count }}x</span>
           </button>
         {% else %}
-          <div class="flex flex-col items-center justify-center py-3 rounded-lg border {% if day.is_today %}border-[#E0E1DD]/70 bg-[#778DA9]/10{% else %}border-[#778DA9]/20 bg-transparent{% endif %}">
-            <span class="text-[10px] font-bold uppercase text-[#778DA9]">{{ day.name }}</span>
-            <span class="text-base font-bold {% if day.is_today %}text-[#E0E1DD]{% else %}text-[#778DA9]/70{% endif %} mt-0.5">{{ day.day_num }}</span>
+          <div class="vp-day-cell flex flex-col items-center justify-center py-3 {% if day.is_today %}is-today{% endif %}">
+            <span class="text-[10px] font-bold uppercase text-[var(--vp-text-muted)]">{{ day.name }}</span>
+            <span class="vp-num text-base font-bold {% if day.is_today %}text-[var(--vp-blue-bright)]{% else %}text-[var(--vp-text-dim)]{% endif %} mt-0.5">{{ day.day_num }}</span>
             <span class="w-1.5 h-1.5 rounded-full bg-transparent mt-1.5"></span>
           </div>
         {% endif %}
       {% endfor %}
     </div>
 
-    <div x-show="selectedDate && weekMap[selectedDate]" x-cloak class="mt-4 pt-4 border-t border-[#778DA9]/20 space-y-2">
-      <div class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Sessions on <span x-text="selectedDate"></span></div>
+    <div x-show="selectedDate && weekMap[selectedDate]" x-cloak class="mt-4 pt-4 border-t border-[var(--vp-border)] space-y-2">
+      <div class="vp-section-title">Sessions on <span x-text="selectedDate"></span></div>
       <template x-for="w in (weekMap[selectedDate] || [])" :key="w.id">
-        <a :href="'/workouts/' + w.id" class="flex items-center justify-between p-3 rounded-lg bg-[#1B263B]/70 border border-[#778DA9]/30 hover:border-[#E0E1DD] transition">
+        <a :href="'/workouts/' + w.id" class="vp-card-interactive flex items-center justify-between p-3">
           <div>
-            <div class="text-sm font-bold text-[#E0E1DD]" x-text="w.title"></div>
-            <div class="text-xs text-[#778DA9]" x-text="w.time_label + ' • ' + w.location + (w.is_completed ? ' • ' + w.duration_minutes + ' min' : ' • In Progress')"></div>
+            <div class="text-sm font-bold text-[var(--vp-text)]" x-text="w.title"></div>
+            <div class="text-xs text-[var(--vp-text-muted)]" x-text="w.time_label + ' • ' + w.location + (w.is_completed ? ' • ' + w.duration_minutes + ' min' : ' • In Progress')"></div>
           </div>
-          <span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-[#778DA9]/20 text-[#E0E1DD]" x-text="w.exercise_count + ' ex'"></span>
+          <span class="vp-badge vp-badge-blue" x-text="w.exercise_count + ' ex'"></span>
         </a>
       </template>
     </div>
@@ -115,25 +123,25 @@
   <!-- Recent Completed Sessions -->
   <section>
     <div class="flex items-center justify-between mb-4 mt-8">
-      <h2 class="text-lg font-bold text-[#E0E1DD]">Recent Sessions</h2>
-      <a href="/history" class="text-xs font-bold uppercase tracking-wider text-[#778DA9] hover:text-[#E0E1DD] transition">View All &rarr;</a>
+      <h2 class="text-lg font-bold text-[var(--vp-text)]">Recent Sessions</h2>
+      <a href="/history" class="vp-back-link">View All &rarr;</a>
     </div>
     {% if workouts %}
       <div class="space-y-3">
         {% for w in workouts %}
-          <a href="/workouts/{{ w.id }}" class="block bg-[#0D1B2A] border border-[#778DA9]/30 hover:border-[#778DA9] rounded-xl p-5 transition group">
-            <div class="flex items-center justify-between">
+          <a href="/workouts/{{ w.id }}" class="vp-card-interactive block p-5 group">
+            <div class="flex items-center justify-between gap-4">
               <div>
-                <h3 class="font-bold text-[#E0E1DD] group-hover:text-white transition">{{ w.title }}</h3>
-                <p class="text-xs text-[#778DA9] mt-1">{{ w.started_at.strftime("%b %d, %Y") }} &bull; {{ w.location }} &bull; {{ w.duration_minutes }} min</p>
+                <h3 class="font-bold text-[var(--vp-text)] group-hover:text-[var(--vp-blue-bright)] transition">{{ w.title }}</h3>
+                <p class="text-xs text-[var(--vp-text-muted)] mt-1">{{ w.started_at.strftime("%b %d, %Y") }} &bull; {{ w.location }} &bull; {{ w.duration_minutes }} min</p>
               </div>
-              <span class="text-[10px] font-bold uppercase px-3 py-1.5 rounded bg-[#778DA9]/20 text-[#E0E1DD]">{{ w.exercises|length }} exercises</span>
+              <span class="vp-badge vp-badge-muted shrink-0">{{ w.exercises|length }} exercises</span>
             </div>
           </a>
         {% endfor %}
       </div>
     {% else %}
-      <div class="text-center py-12 border border-dashed border-[#778DA9]/40 rounded-xl text-[#778DA9] text-sm">No completed workouts yet. Start your first session above!</div>
+      <div class="vp-empty-state py-12 text-sm">No completed workouts yet. Start your first session above!</div>
     {% endif %}
   </section>
 </div>

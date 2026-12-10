@@ -5,19 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="LiftLog" />
-  <title>Sign In — LiftLog</title>
+  <meta name="apple-mobile-web-app-title" content="V-Peak" />
+  <meta name="theme-color" content="#090B0E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%233B82F6'/%3E%3Cstop offset='100%25' stop-color='%2300E676'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%23090B0E'/%3E%3Cpath d='M6 23L13.5 9L18 17.5L21 12.5L26 23H22.2L20.8 19.6L18 23.5L13.5 15.2L9.8 23H6Z' fill='url(%23g)'/%3E%3C/svg%3E" />
+  <title>Sign In — V-Peak</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/css/style.css" />
 </head>
-<body class="bg-[#0D1B2A] text-[#E0E1DD] min-h-screen flex items-center justify-center p-4 antialiased selection:bg-[#778DA9] selection:text-[#0D1B2A]">
-  <div class="w-full max-w-sm bg-[#0D1B2A] border border-[#778DA9]/40 rounded-xl p-8 shadow-2xl shadow-black/50 space-y-6">
-    <div class="text-center space-y-1">
-      <h1 class="text-3xl font-bold tracking-tight text-[#E0E1DD]">LiftLog</h1>
-      <p class="text-xs uppercase tracking-wider font-bold text-[#778DA9]">Personal Workout Tracker</p>
+<body class="vp-body flex items-center justify-center p-4 antialiased">
+  <div class="vp-hero-card w-full max-w-sm p-8 space-y-6">
+    <div class="text-center space-y-2">
+      <div class="flex justify-center">
+        <span class="vp-brand-mark !w-11 !h-11 !rounded-xl" aria-hidden="true">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 19L10 6l4.5 8.5L17.5 10 21 19" />
+          </svg>
+        </span>
+      </div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-[var(--vp-text)]">
+        V-<span class="vp-brand-accent">Peak</span>
+      </h1>
+      <p class="vp-section-title">Personal Performance Tracker</p>
     </div>
 
     {% if error %}
-    <div class="p-3 rounded-lg bg-red-900/30 border border-red-500/50 text-red-300 text-xs text-center font-medium">
+    <div class="p-3 rounded-lg text-xs text-center font-medium border"
+         style="background: var(--vp-danger-bg); border-color: var(--vp-danger-border); color: var(--vp-danger);">
       {{ error }}
     </div>
     {% endif %}
@@ -26,19 +39,16 @@
       <input type="hidden" name="next" value="{{ next_url }}" />
 
       <div class="space-y-1.5">
-        <label class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Username</label>
-        <input type="text" name="username" required autocomplete="username" autofocus
-               class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] focus:ring-1 focus:ring-[#E0E1DD] transition"/>
+        <label class="vp-label">Username</label>
+        <input type="text" name="username" required autocomplete="username" autofocus class="vp-input" />
       </div>
 
       <div class="space-y-1.5">
-        <label class="text-[10px] font-bold uppercase tracking-wider text-[#778DA9]">Password</label>
-        <input type="password" name="password" required autocomplete="current-password"
-               class="w-full rounded-md bg-transparent border border-[#778DA9]/40 px-3 py-2.5 text-sm focus:outline-none focus:border-[#E0E1DD] focus:ring-1 focus:ring-[#E0E1DD] transition"/>
+        <label class="vp-label">Password</label>
+        <input type="password" name="password" required autocomplete="current-password" class="vp-input" />
       </div>
 
-      <button type="submit"
-              class="w-full py-2.5 mt-2 rounded-md bg-[#778DA9] hover:bg-[#E0E1DD] text-[#0D1B2A] font-bold text-sm transition cursor-pointer">
+      <button type="submit" class="vp-btn vp-btn-primary w-full py-2.5 mt-2 text-sm">
         Sign In
       </button>
     </form>
