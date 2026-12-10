@@ -1,4 +1,4 @@
-# LiftLog
+# V-Peak
 
 A personal, privacy-first, self-hosted workout tracker built with FastAPI, SQLModel, and SQLite. Designed for fast mobile logging at the gym with zero third-party tracking, full ownership of your data, and clean progression analytics.
 
@@ -21,7 +21,7 @@ A personal, privacy-first, self-hosted workout tracker built with FastAPI, SQLMo
 * **Training Division Progress:** Tracks volume, working sets, average duration, and per-exercise 1RM progression grouped by workout split name (e.g., *Push*, *Pull*, *Legs*, *Arms*, *Chest & Back*, *Upper*).
 
 ### Security & Data Ownership
-* **Single-User Authentication:** Protected by `bcrypt` password hashing, 30-day signed `HttpOnly` session cookies, and IP-based login rate limiting (5 failed attempts per 15 minutes, with `CF-Connecting-IP` support).
+* **Single-User Authentication:** Protected by `bcrypt` password hashing, 30-day signed `HttpOnly` session cookies, and IP-based login rate limiting (5 failed attempts per 15 minutes, with reverse-proxy header support).
 * **SQLite Hardening:** Configured with WAL mode, busy timeouts, and non-destructive startup migrations.
 * **One-Click Backups:** Export your full workout log to CSV (`/export/csv`) or download a live SQLite snapshot (`/export/db`) using SQLite's online backup API.
 
@@ -48,6 +48,9 @@ my-workout-app/
 │   ├── services/
 │   │   ├── pr_calculator.py     # 1RM estimation, PR checks, division stats
 │   │   └── io_handler.py        # CSV export builder
+│   ├── static/
+│   │   └── css/
+│   │       └── style.css        # V-Peak theme & component styles
 │   └── templates/
 │       ├── base.html
 │       ├── login.html
@@ -114,14 +117,22 @@ Open `http://127.0.0.1:8000` in your browser and sign in.
 
 ---
 
-## Self-Hosting (systemd + Cloudflare Tunnel)
+## Self-Hosting (systemd + Tailscale HTTPS)
 
-For production self-hosting on Linux:
+For private, self-hosted access across your devices over HTTPS using Tailscale (with zero public internet exposure or open router ports):
 
 1. Set `APP_ENV=production` and `HTTPS_ONLY=true` in `.env` (this hides `/docs` & `/redoc` and enforces HTTPS-only session cookies).
 2. Run Uvicorn behind a `systemd` user service with proxy headers enabled:
    ```ini
    ExecStart=/path/to/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips="127.0.0.1"
    ```
-3. Expose `http://127.0.0.1:8000` over HTTPS using `cloudflared` (Cloudflare Tunnel) with zero open router ports.
-4. Use `/health` for uptime checks.
+3. In the [Tailscale Admin Console](https://login.tailscale.com/admin/dns), ensure **MagicDNS** and **HTTPS Certificates** are enabled for your tailnet.
+4. Expose the local app over HTTPS exclusively to your Tailscale devices using `tailscale serve`:
+   ```bash
+   tailscale serve --bg 8000
+   ```
+   Verify the active route and get your private `https://<machine-name>.<tailnet-name>.ts.net` URL with:
+   ```bash
+   tailscale serve status
+   ```
+5. Access V-Peak over HTTPS from any device signed into your tailnet, and use `/health` for uptime checks.

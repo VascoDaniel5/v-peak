@@ -15,6 +15,7 @@ from urllib.parse import quote
 import bcrypt
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, func, select
 from starlette.background import BackgroundTask
@@ -98,19 +99,20 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="LiftLog",
+    title="V-Peak",
     lifespan=lifespan,
     docs_url=None if IS_PRODUCTION else "/docs",
     redoc_url=None if IS_PRODUCTION else "/redoc",
     openapi_url=None if IS_PRODUCTION else "/openapi.json",
 )
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 
 # Auth guard runs AFTER SessionMiddleware decodes the cookie
 @app.middleware("http")
 async def auth_guard(request: Request, call_next):
     path = request.url.path
-    if path in ("/login", "/health"):
+    if path in ("/login", "/health") or path.startswith("/static/"):
         return await call_next(request)
 
     if not request.session.get("authenticated"):
@@ -128,7 +130,7 @@ async def auth_guard(request: Request, call_next):
 app.add_middleware(
     SessionMiddleware,
     secret_key=SECRET_KEY,
-    session_cookie="liftlog_session",
+    session_cookie="vpeak_session",
     max_age=60 * 60 * 24 * 30,  # 30 days
     same_site="lax",
     https_only=HTTPS_ONLY,
@@ -743,7 +745,7 @@ def download_db_backup():
     timestamp = datetime.now(LOCAL_TZ).strftime("%Y-%m-%d")
     return FileResponse(
         path=tmp_path,
-        filename=f"liftlog-backup-{timestamp}.db",
+        filename=f"v-peak-backup-{timestamp}.db",
         media_type="application/octet-stream",
         background=BackgroundTask(os.unlink, tmp_path),
     )
