@@ -61,4 +61,18 @@ class WorkoutSet(SQLModel, table=True):
     cluster_reps: Optional[str] = Field(default=None)
     is_pr: bool = Field(default=False)
     workout_exercise: Optional[WorkoutExercise] = Relationship(back_populates="sets")
+
+
+class CardioSession(SQLModel, table=True):
+    __tablename__ = "cardio_sessions"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    activity_type: str = Field(default="Treadmill", index=True)
+    started_at: datetime = Field(default_factory=utc_now, index=True)
+    duration_minutes: int = Field(default=0)
+    distance_km: float = Field(default=0.0)
+    bpm_avg: Optional[int] = Field(default=None)
+    bpm_high: Optional[int] = Field(default=None)
+    notes: Optional[str] = Field(default=None)
+    workout_id: Optional[int] = Field(default=None, foreign_key="workouts.id", index=True)
+
     

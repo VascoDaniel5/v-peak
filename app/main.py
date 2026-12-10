@@ -31,8 +31,8 @@ from app.config import (
     SECRET_KEY,
 )
 from app.database import create_db_and_tables, engine, get_session
-from app.models import Exercise, Workout, WorkoutExercise, WorkoutSet
-from app.services.io_handler import export_workouts_csv
+from app.models import CardioSession, Exercise, Workout, WorkoutExercise, WorkoutSet
+from app.services.io_handler import export_cardio_csv, export_workouts_csv
 from app.services.pr_calculator import (
     estimate_1rm,
     get_exercise_full_stats,
@@ -45,6 +45,7 @@ BASE_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 STANDARD_MUSCLE_GROUPS = ["Chest", "Back", "Legs", "Bicep", "Tricep", "Shoulders", "Abdomen"]
+STANDARD_CARDIO_ACTIVITIES = ["Treadmill", "Run", "Walk", "Cycling", "Stairmaster", "Rowing", "Other"]
 
 # In-memory login rate limiting (5 failed attempts per 15 minutes per IP)
 MAX_LOGIN_ATTEMPTS = 5
@@ -161,6 +162,7 @@ def serialize_workout_summary(w: Workout) -> dict:
     local_dt = to_local_dt(w.started_at)
     return {
         "id": w.id,
+        "kind": "workout",
         "title": w.title,
         "location": w.location,
         "duration_minutes": w.duration_minutes,
@@ -168,6 +170,36 @@ def serialize_workout_summary(w: Workout) -> dict:
         "is_completed": w.is_completed,
         "date_label": local_dt.strftime("%b %d, %Y"),
         "time_label": local_dt.strftime("%H:%M"),
+        "sort_ts": local_dt.isoformat(),
+    }
+
+
+def format_pace(duration_minutes: int, distance_km: float) -> str:
+    if not distance_km or distance_km <= 0 or not duration_minutes or duration_minutes <= 0:
+        return "—"
+    total_sec = int(round((duration_minutes * 60) / distance_km))
+    mins, secs = divmod(total_sec, 60)
+    return f"{mins}:{secs:02d} /km"
+
+
+def serialize_cardio_summary(c: CardioSession, workout_title: Optional[str] = None) -> dict:
+    local_dt = to_local_dt(c.started_at)
+    return {
+        "id": c.id,
+        "kind": "cardio",
+        "activity_type": c.activity_type,
+        "duration_minutes": c.duration_minutes,
+        "distance_km": round(c.distance_km, 2),
+        "pace": format_pace(c.duration_minutes, c.distance_km),
+        "bpm_avg": c.bpm_avg,
+        "bpm_high": c.bpm_high,
+        "notes": c.notes or "",
+        "workout_id": c.workout_id,
+        "workout_title": workout_title or "",
+        "date_label": local_dt.strftime("%b %d, %Y"),
+        "time_label": local_dt.strftime("%H:%M"),
+        "started_at_local": local_dt.strftime("%Y-%m-%dT%H:%M"),
+        "sort_ts": local_dt.isoformat(),
     }
 
 
@@ -261,6 +293,14 @@ def home(request: Request, session: Session = Depends(get_session)):
             key = w_date.isoformat()
             week_map.setdefault(key, []).append(serialize_workout_summary(w))
 
+    all_cardio = session.exec(select(CardioSession).order_by(CardioSession.started_at.asc())).all()
+    week_cardio_map: dict[str, list[dict]] = {}
+    for c in all_cardio:
+        c_date = to_local_dt(c.started_at).date()
+        if monday <= c_date <= sunday:
+            key = c_date.isoformat()
+            week_cardio_map.setdefault(key, []).append(serialize_cardio_summary(c))
+
     day_names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     week_days = []
     for i in range(7):
@@ -272,6 +312,7 @@ def home(request: Request, session: Session = Depends(get_session)):
             "date_str": d_str,
             "is_today": d == today,
             "workouts": week_map.get(d_str, []),
+            "cardio": week_cardio_map.get(d_str, []),
         })
 
     return templates.TemplateResponse(request=request, name="index.html", context={
@@ -284,6 +325,7 @@ def home(request: Request, session: Session = Depends(get_session)):
         },
         "week_days": week_days,
         "week_map_json": json.dumps(week_map),
+        "week_cardio_map_json": json.dumps(week_cardio_map),
         "week_range": f"{monday.strftime('%b %d')} – {sunday.strftime('%b %d')}",
     })
 
@@ -292,16 +334,28 @@ def home(request: Request, session: Session = Depends(get_session)):
 def history_page(request: Request, session: Session = Depends(get_session)):
     all_workouts = session.exec(select(Workout).order_by(Workout.started_at.desc())).all()
     workouts_by_date: dict[str, list[dict]] = {}
+    workout_titles: dict[int, str] = {}
     for w in all_workouts:
+        workout_titles[w.id] = w.title
         key = to_local_dt(w.started_at).strftime("%Y-%m-%d")
         workouts_by_date.setdefault(key, []).append(serialize_workout_summary(w))
+
+    all_cardio = session.exec(select(CardioSession).order_by(CardioSession.started_at.desc())).all()
+    cardio_by_date: dict[str, list[dict]] = {}
+    for c in all_cardio:
+        key = to_local_dt(c.started_at).strftime("%Y-%m-%d")
+        cardio_by_date.setdefault(key, []).append(
+            serialize_cardio_summary(c, workout_title=workout_titles.get(c.workout_id))
+        )
 
     return templates.TemplateResponse(
         request=request,
         name="history.html",
         context={
             "workouts_by_date_json": json.dumps(workouts_by_date),
+            "cardio_by_date_json": json.dumps(cardio_by_date),
             "total_workouts": len(all_workouts),
+            "total_cardio": len(all_cardio),
         },
     )
 
@@ -536,6 +590,13 @@ def workout_detail(
 
     effective_edit = edit or (not workout.is_completed)
 
+    linked_cardio = session.exec(
+        select(CardioSession)
+        .where(CardioSession.workout_id == workout.id)
+        .order_by(CardioSession.started_at.asc())
+    ).all()
+    workout_cardio = [serialize_cardio_summary(c, workout_title=workout.title) for c in linked_cardio]
+
     return templates.TemplateResponse(
         request=request,
         name="workout_detail.html",
@@ -544,6 +605,8 @@ def workout_detail(
             "workout_exercises": sorted_we,
             "all_exercises": all_exercises,
             "muscle_groups": STANDARD_MUSCLE_GROUPS,
+            "cardio_activities": STANDARD_CARDIO_ACTIVITIES,
+            "workout_cardio": workout_cardio,
             "edit_mode": effective_edit,
             "elapsed_minutes": elapsed_minutes,
             "sets_by_we_json": json.dumps(sets_by_we),
@@ -710,6 +773,12 @@ def delete_workout(workout_id: int, session: Session = Depends(get_session)):
     workout = session.get(Workout, workout_id)
     if not workout:
         raise HTTPException(status_code=404, detail="Workout not found")
+    linked_cardio = session.exec(
+        select(CardioSession).where(CardioSession.workout_id == workout_id)
+    ).all()
+    for c in linked_cardio:
+        c.workout_id = None
+        session.add(c)
     session.delete(workout)
     session.commit()
     return RedirectResponse(url="/", status_code=303)
@@ -782,3 +851,200 @@ def division_progress_api(title: str, session: Session = Depends(get_session)):
 @app.get("/api/progress/{exercise_id}")
 def exercise_progress_api(exercise_id: int, session: Session = Depends(get_session)):
     return get_exercise_progress(session, exercise_id)
+
+
+# --- Cardio Routes ---
+
+@app.get("/cardio", response_class=HTMLResponse)
+def cardio_page(
+    request: Request,
+    activity: Optional[str] = None,
+    session: Session = Depends(get_session),
+):
+    all_sessions = session.exec(
+        select(CardioSession).order_by(CardioSession.started_at.desc())
+    ).all()
+
+    filtered = [c for c in all_sessions if not activity or c.activity_type == activity]
+
+    workout_ids = {c.workout_id for c in filtered if c.workout_id is not None}
+    workout_titles: dict[int, str] = {}
+    if workout_ids:
+        linked_workouts = session.exec(select(Workout).where(Workout.id.in_(workout_ids))).all()
+        workout_titles = {w.id: w.title for w in linked_workouts}
+
+    serialized = [
+        serialize_cardio_summary(c, workout_title=workout_titles.get(c.workout_id))
+        for c in filtered
+    ]
+
+    now_local = datetime.now(LOCAL_TZ)
+    month_prefix = now_local.strftime("%Y-%m")
+    total_distance = round(sum(c.distance_km for c in filtered), 2)
+    total_minutes = sum(c.duration_minutes for c in filtered)
+    hours, mins = divmod(total_minutes, 60)
+    total_time_label = f"{hours}h {mins}m" if hours > 0 else f"{mins} min"
+    month_count = sum(
+        1 for c in filtered if to_local_dt(c.started_at).strftime("%Y-%m") == month_prefix
+    )
+
+    # Chart data (chronological, up to last 20 sessions)
+    chart_items = list(reversed(filtered[:20]))
+    chart_data = {
+        "labels": [to_local_dt(c.started_at).strftime("%b %d") for c in chart_items],
+        "distances": [round(c.distance_km, 2) for c in chart_items],
+        "durations": [c.duration_minutes for c in chart_items],
+        "activities": [c.activity_type for c in chart_items],
+    }
+
+    db_activities = [
+        a for a in session.exec(select(CardioSession.activity_type).distinct()).all() if a
+    ]
+    all_activities = list(STANDARD_CARDIO_ACTIVITIES) + [
+        a for a in db_activities if a not in STANDARD_CARDIO_ACTIVITIES
+    ]
+
+    return templates.TemplateResponse(
+        request=request,
+        name="cardio.html",
+        context={
+            "cardio_sessions": serialized,
+            "activities": all_activities,
+            "selected_activity": activity or "",
+            "stats": {
+                "count": len(filtered),
+                "total_distance": total_distance,
+                "total_time": total_time_label,
+                "month_count": month_count,
+            },
+            "chart_data_json": json.dumps(chart_data),
+        },
+    )
+
+
+@app.post("/cardio")
+async def create_cardio(request: Request, session: Session = Depends(get_session)):
+    form = await request.form()
+    activity_type = str(form.get("activity_type", "Treadmill")).strip() or "Treadmill"
+
+    try:
+        started_at = (
+            datetime.fromisoformat(str(form.get("started_at")))
+            .replace(tzinfo=LOCAL_TZ)
+            .astimezone(timezone.utc)
+        )
+    except (ValueError, TypeError):
+        started_at = datetime.now(timezone.utc)
+
+    try:
+        duration_minutes = max(1, int(form.get("duration_minutes", 0)))
+    except (ValueError, TypeError):
+        duration_minutes = 1
+
+    try:
+        distance_km = max(0.0, float(form.get("distance_km", 0.0)))
+    except (ValueError, TypeError):
+        distance_km = 0.0
+
+    avg_val = form.get("bpm_avg")
+    bpm_avg = int(avg_val) if avg_val and str(avg_val).strip() else None
+
+    high_val = form.get("bpm_high")
+    bpm_high = int(high_val) if high_val and str(high_val).strip() else None
+
+    notes = str(form.get("notes", "")).strip() or None
+
+    workout_id_raw = form.get("workout_id")
+    workout_id = int(workout_id_raw) if workout_id_raw and str(workout_id_raw).strip().isdigit() else None
+
+    cardio = CardioSession(
+        activity_type=activity_type,
+        started_at=started_at,
+        duration_minutes=duration_minutes,
+        distance_km=distance_km,
+        bpm_avg=bpm_avg,
+        bpm_high=bpm_high,
+        notes=notes,
+        workout_id=workout_id,
+    )
+    session.add(cardio)
+    session.commit()
+
+    redirect_to = str(form.get("redirect_to", "")).strip()
+    if redirect_to.startswith("/") and not redirect_to.startswith("//"):
+        return RedirectResponse(url=redirect_to, status_code=303)
+    return RedirectResponse(url="/cardio", status_code=303)
+
+
+@app.post("/cardio/{cardio_id}/edit")
+async def edit_cardio(cardio_id: int, request: Request, session: Session = Depends(get_session)):
+    cardio = session.get(CardioSession, cardio_id)
+    if not cardio:
+        raise HTTPException(status_code=404, detail="Cardio session not found")
+
+    form = await request.form()
+    activity_type = str(form.get("activity_type", cardio.activity_type)).strip()
+    if activity_type:
+        cardio.activity_type = activity_type
+
+    try:
+        cardio.started_at = (
+            datetime.fromisoformat(str(form.get("started_at")))
+            .replace(tzinfo=LOCAL_TZ)
+            .astimezone(timezone.utc)
+        )
+    except (ValueError, TypeError):
+        pass
+
+    try:
+        cardio.duration_minutes = max(1, int(form.get("duration_minutes", cardio.duration_minutes)))
+    except (ValueError, TypeError):
+        pass
+
+    try:
+        cardio.distance_km = max(0.0, float(form.get("distance_km", cardio.distance_km)))
+    except (ValueError, TypeError):
+        pass
+
+    avg_val = form.get("bpm_avg")
+    cardio.bpm_avg = int(avg_val) if avg_val and str(avg_val).strip() else None
+
+    high_val = form.get("bpm_high")
+    cardio.bpm_high = int(high_val) if high_val and str(high_val).strip() else None
+
+    cardio.notes = str(form.get("notes", "")).strip() or None
+
+    session.add(cardio)
+    session.commit()
+
+    redirect_to = str(form.get("redirect_to", "")).strip()
+    if redirect_to.startswith("/") and not redirect_to.startswith("//"):
+        return RedirectResponse(url=redirect_to, status_code=303)
+    return RedirectResponse(url="/cardio", status_code=303)
+
+
+@app.post("/cardio/{cardio_id}/delete")
+async def delete_cardio(cardio_id: int, request: Request, session: Session = Depends(get_session)):
+    cardio = session.get(CardioSession, cardio_id)
+    if not cardio:
+        raise HTTPException(status_code=404, detail="Cardio session not found")
+
+    form = await request.form()
+    redirect_to = str(form.get("redirect_to", "")).strip()
+
+    session.delete(cardio)
+    session.commit()
+
+    if redirect_to.startswith("/") and not redirect_to.startswith("//"):
+        return RedirectResponse(url=redirect_to, status_code=303)
+    return RedirectResponse(url="/cardio", status_code=303)
+
+
+@app.get("/export/cardio/csv")
+def download_cardio_csv(session: Session = Depends(get_session)):
+    return Response(
+        content=export_cardio_csv(session),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=v-peak-cardio-export.csv"},
+    )
+

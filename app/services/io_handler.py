@@ -1,7 +1,7 @@
 import csv
 import io
 from sqlmodel import Session, select
-from app.models import Workout
+from app.models import CardioSession, Workout
 
 def export_workouts_csv(session: Session) -> str:
     output = io.StringIO()
@@ -23,3 +23,24 @@ def export_workouts_csv(session: Session) -> str:
             for s in sorted_sets:
                 writer.writerow([w.id, w.title, w.started_at.isoformat(), w.notes or "", ex_name, muscle, s.set_number, s.set_type, s.weight, s.reps, s.cluster_reps or "", s.is_pr])
     return output.getvalue()
+
+
+def export_cardio_csv(session: Session) -> str:
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["cardio_id", "activity_type", "started_at", "duration_minutes", "distance_km", "bpm_avg", "bpm_high", "notes", "workout_id"])
+    sessions = session.exec(select(CardioSession).order_by(CardioSession.started_at.desc())).all()
+    for c in sessions:
+        writer.writerow([
+            c.id,
+            c.activity_type,
+            c.started_at.isoformat(),
+            c.duration_minutes,
+            c.distance_km,
+            c.bpm_avg if c.bpm_avg is not None else "",
+            c.bpm_high if c.bpm_high is not None else "",
+            c.notes or "",
+            c.workout_id if c.workout_id is not None else "",
+        ])
+    return output.getvalue()
+

@@ -16,8 +16,9 @@ A personal, privacy-first, self-hosted workout tracker built with FastAPI, SQLMo
 * **Muscle Organization:** Filter and organize exercises by **Muscle Group** (`Chest`, `Back`, `Legs`, `Bicep`, `Tricep`, `Shoulders`, `Abdomen`) alongside detailed **Muscles Trained** notes.
 * **Hover Previews & Full Stats:** Hover over any library card for quick stats (Best 1RM, heaviest weight, sessions, working sets), or click through for full charts, session history, and inline editing that updates across all workout logs.
 
-### History & Progress Analytics
-* **Interactive Calendar:** Includes a Mon–Sun **This Week** strip on the Dashboard and a full monthly calendar on the **History** tab.
+### History, Cardio & Progress Analytics
+* **Cardio Hub:** Log treadmill cooldowns, outdoor runs, walks, and more with duration, distance (km), auto-calculated pace (`min/km`), optional BPM/notes, activity filters, distance/duration charts, CSV export (`/export/cardio/csv`), and a **+ Add Cardio** shortcut directly inside any workout session.
+* **Interactive Calendar:** Includes a Mon–Sun **This Week** strip on the Dashboard and a full monthly calendar on the **History** tab, color-coding lifting sessions (green) and cardio sessions (blue).
 * **Training Division Progress:** Tracks volume, working sets, average duration, and per-exercise 1RM progression grouped by workout split name (e.g., *Push*, *Pull*, *Legs*, *Arms*, *Chest & Back*, *Upper*).
 
 ### Security & Data Ownership
@@ -56,8 +57,9 @@ my-workout-app/
 │       ├── login.html
 │       ├── index.html           # Dashboard, active banner, weekly strip
 │       ├── new_workout.html     # Live vs. Past workout starter
-│       ├── workout_detail.html  # Async set logger & wrap-up modal
-│       ├── history.html         # Full monthly calendar
+│       ├── workout_detail.html  # Async set logger, post-workout cardio & wrap-up modal
+│       ├── cardio.html          # Cardio quick-logger, charts & history
+│       ├── history.html         # Full monthly calendar (workouts & cardio)
 │       ├── exercises.html       # Grouped library with hover previews
 │       ├── exercise_detail.html # Variant switcher, charts, edit form
 │       └── progress.html        # Training division analytics

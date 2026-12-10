@@ -36,11 +36,14 @@
       Welcome to V-<span class="vp-brand-accent">Peak</span>
     </h1>
     <p class="text-[var(--vp-text-muted)] text-sm leading-relaxed max-w-xl mx-auto">
-      Your personal, privacy-first strength tracker. Build your custom exercise library, log advanced set types like Clusters and Failure sets, and visualize your 1RM progression over time.
+      Your personal, privacy-first strength &amp; cardio tracker. Build your custom exercise library, log advanced set types, track treadmill or outdoor runs, and visualize your progression over time.
     </p>
     <div class="mt-6 flex flex-wrap justify-center gap-3">
       <a href="/workouts/new" class="vp-btn vp-btn-green px-6 py-3 text-sm">
         Start a New Session
+      </a>
+      <a href="/cardio" class="vp-btn vp-btn-primary px-5 py-3 text-sm">
+        Log Cardio
       </a>
       <a href="/progress" class="vp-btn vp-btn-outline px-5 py-3 text-sm">
         View Progress
@@ -66,11 +69,19 @@
 
   <!-- Weekly Calendar Preview -->
   <section class="vp-card p-5"
-           x-data="{ selectedDate: null, weekMap: window.WEEK_WORKOUTS || {} }">
-    <div class="flex items-center justify-between mb-4">
+           x-data="{ selectedDate: null, weekMap: window.WEEK_WORKOUTS || {}, cardioMap: window.WEEK_CARDIO || {} }">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
       <div>
         <h2 class="text-sm font-bold uppercase tracking-wider text-[var(--vp-text)]">This Week</h2>
-        <p class="text-[11px] text-[var(--vp-text-muted)] mt-0.5">{{ week_range }}</p>
+        <div class="flex items-center gap-3 mt-1">
+          <p class="text-[11px] text-[var(--vp-text-muted)]">{{ week_range }}</p>
+          <span class="inline-flex items-center gap-1 text-[10px] text-[var(--vp-text-muted)]">
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--vp-green)]"></span> Lift
+          </span>
+          <span class="inline-flex items-center gap-1 text-[10px] text-[var(--vp-text-muted)]">
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--vp-blue-bright)]"></span> Cardio
+          </span>
+        </div>
       </div>
       <a href="/history" class="vp-back-link">
         Full Calendar &rarr;
@@ -79,8 +90,9 @@
 
     <div class="grid grid-cols-7 gap-2">
       {% for day in week_days %}
-        {% set count = day.workouts|length %}
-        {% if count == 1 %}
+        {% set w_count = day.workouts|length %}
+        {% set c_count = day.cardio|length %}
+        {% if w_count == 1 and c_count == 0 %}
           <a href="/workouts/{{ day.workouts[0].id }}"
              title="{{ day.workouts[0].title }}"
              class="vp-day-cell has-workout flex flex-col items-center justify-center py-3 {% if day.is_today %}is-today{% endif %}">
@@ -88,33 +100,57 @@
             <span class="vp-num text-base font-bold text-[var(--vp-text)] mt-0.5">{{ day.day_num }}</span>
             <span class="w-1.5 h-1.5 rounded-full bg-[var(--vp-green)] mt-1.5"></span>
           </a>
-        {% elif count > 1 %}
+        {% elif w_count > 0 or c_count > 0 %}
           <button type="button"
                   @click="selectedDate = (selectedDate === '{{ day.date_str }}' ? null : '{{ day.date_str }}')"
-                  class="vp-day-cell has-workout flex flex-col items-center justify-center py-3 cursor-pointer {% if day.is_today %}is-today{% endif %}">
+                  class="vp-day-cell flex flex-col items-center justify-center py-3 cursor-pointer {% if w_count > 0 and c_count > 0 %}has-both{% elif c_count > 0 %}has-cardio{% else %}has-workout{% endif %} {% if day.is_today %}is-today{% endif %}">
             <span class="text-[10px] font-bold uppercase text-[var(--vp-text-muted)]">{{ day.name }}</span>
             <span class="vp-num text-base font-bold text-[var(--vp-text)] mt-0.5">{{ day.day_num }}</span>
-            <span class="text-[9px] font-bold text-[var(--vp-green)] mt-1">{{ count }}x</span>
+            <div class="flex items-center gap-1 mt-1.5">
+              {% if w_count > 0 %}
+              <span class="w-1.5 h-1.5 rounded-full bg-[var(--vp-green)]"></span>
+              {% endif %}
+              {% if c_count > 0 %}
+              <span class="w-1.5 h-1.5 rounded-full bg-[var(--vp-blue-bright)]"></span>
+              {% endif %}
+            </div>
           </button>
         {% else %}
           <div class="vp-day-cell flex flex-col items-center justify-center py-3 {% if day.is_today %}is-today{% endif %}">
             <span class="text-[10px] font-bold uppercase text-[var(--vp-text-muted)]">{{ day.name }}</span>
-            <span class="vp-num text-base font-bold {% if day.is_today %}text-[var(--vp-blue-bright)]{% else %}text-[var(--vp-text-dim)]{% endif %} mt-0.5">{{ day.day_num }}</span>
+            <span class="vp-num text-base font-bold {% if day.is_today %}text-[var(--vp-text)]{% else %}text-[var(--vp-text-dim)]{% endif %} mt-0.5">{{ day.day_num }}</span>
             <span class="w-1.5 h-1.5 rounded-full bg-transparent mt-1.5"></span>
           </div>
         {% endif %}
       {% endfor %}
     </div>
 
-    <div x-show="selectedDate && weekMap[selectedDate]" x-cloak class="mt-4 pt-4 border-t border-[var(--vp-border)] space-y-2">
+    <div x-show="selectedDate && ((weekMap[selectedDate] && weekMap[selectedDate].length) || (cardioMap[selectedDate] && cardioMap[selectedDate].length))" x-cloak class="mt-4 pt-4 border-t border-[var(--vp-border)] space-y-2">
       <div class="vp-section-title">Sessions on <span x-text="selectedDate"></span></div>
-      <template x-for="w in (weekMap[selectedDate] || [])" :key="w.id">
+
+      <template x-for="w in (weekMap[selectedDate] || [])" :key="'w-' + w.id">
         <a :href="'/workouts/' + w.id" class="vp-card-interactive flex items-center justify-between p-3">
           <div>
-            <div class="text-sm font-bold text-[var(--vp-text)]" x-text="w.title"></div>
-            <div class="text-xs text-[var(--vp-text-muted)]" x-text="w.time_label + ' • ' + w.location + (w.is_completed ? ' • ' + w.duration_minutes + ' min' : ' • In Progress')"></div>
+            <div class="flex items-center gap-2">
+              <span class="vp-badge vp-badge-green !text-[9px] !py-0.5 !px-1.5">Lift</span>
+              <span class="text-sm font-bold text-[var(--vp-text)]" x-text="w.title"></span>
+            </div>
+            <div class="text-xs text-[var(--vp-text-muted)] mt-0.5" x-text="w.time_label + ' • ' + w.location + (w.is_completed ? ' • ' + w.duration_minutes + ' min' : ' • In Progress')"></div>
           </div>
-          <span class="vp-badge vp-badge-blue" x-text="w.exercise_count + ' ex'"></span>
+          <span class="vp-badge vp-badge-muted shrink-0" x-text="w.exercise_count + ' ex'"></span>
+        </a>
+      </template>
+
+      <template x-for="c in (cardioMap[selectedDate] || [])" :key="'c-' + c.id">
+        <a href="/cardio" class="vp-card-interactive flex items-center justify-between p-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="vp-badge vp-badge-blue !text-[9px] !py-0.5 !px-1.5">Cardio</span>
+              <span class="text-sm font-bold text-[var(--vp-text)]" x-text="c.activity_type"></span>
+            </div>
+            <div class="text-xs text-[var(--vp-text-muted)] mt-0.5" x-text="c.time_label + ' • ' + c.distance_km + ' km • ' + c.duration_minutes + ' min (' + c.pace + ')'"></div>
+          </div>
+          <span class="vp-badge vp-badge-blue vp-num shrink-0" x-text="c.distance_km + ' km'"></span>
         </a>
       </template>
     </div>
@@ -148,5 +184,6 @@
 
 <script>
   window.WEEK_WORKOUTS = {{ week_map_json | safe }};
+  window.WEEK_CARDIO = {{ week_cardio_map_json | safe }};
 </script>
 {% endblock %}

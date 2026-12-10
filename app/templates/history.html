@@ -5,30 +5,41 @@
 
   <div class="vp-page-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-      <h1 class="text-3xl font-extrabold tracking-tight text-[var(--vp-text)]">Workout History</h1>
-      <p class="text-sm text-[var(--vp-text-muted)] mt-1">{{ total_workouts }} lifetime sessions logged</p>
+      <h1 class="text-3xl font-extrabold tracking-tight text-[var(--vp-text)]">Activity History</h1>
+      <p class="text-sm text-[var(--vp-text-muted)] mt-1">
+        {{ total_workouts }} lifting sessions &bull; {{ total_cardio }} cardio sessions logged
+      </p>
     </div>
-    <a href="/workouts/new" class="vp-btn vp-btn-green px-4 py-2 text-xs uppercase tracking-wider self-start">
-      + New Session
-    </a>
+    <div class="flex items-center gap-2 self-start">
+      <a href="/cardio" class="vp-btn vp-btn-primary px-3.5 py-2 text-xs uppercase tracking-wider">
+        + Cardio
+      </a>
+      <a href="/workouts/new" class="vp-btn vp-btn-green px-3.5 py-2 text-xs uppercase tracking-wider">
+        + Workout
+      </a>
+    </div>
   </div>
 
   <!-- Monthly Summary Bar -->
-  <div class="grid grid-cols-2 gap-4">
+  <div class="grid grid-cols-3 gap-4">
     <div class="vp-stat-card p-4">
-      <div class="vp-stat-label">Sessions This Month</div>
-      <div class="vp-stat-value text-2xl mt-1 text-[var(--vp-blue-bright)]" x-text="monthStats.count"></div>
+      <div class="vp-stat-label">Workouts</div>
+      <div class="vp-stat-value text-2xl mt-1 text-[var(--vp-green)]" x-text="monthStats.workouts"></div>
     </div>
     <div class="vp-stat-card p-4">
-      <div class="vp-stat-label">Active Days This Month</div>
-      <div class="vp-stat-value text-2xl mt-1 text-[var(--vp-green)]" x-text="monthStats.activeDays"></div>
+      <div class="vp-stat-label">Cardio</div>
+      <div class="vp-stat-value text-2xl mt-1 text-[var(--vp-blue-bright)]" x-text="monthStats.cardio"></div>
+    </div>
+    <div class="vp-stat-card p-4">
+      <div class="vp-stat-label">Active Days</div>
+      <div class="vp-stat-value text-2xl mt-1" x-text="monthStats.activeDays"></div>
     </div>
   </div>
 
   <!-- Calendar Card -->
   <section class="vp-card p-5">
     <!-- Month Controls -->
-    <div class="flex items-center justify-between mb-5">
+    <div class="flex items-center justify-between mb-4">
       <button type="button" @click="prevMonth()" class="vp-btn vp-btn-outline px-3 py-1.5 text-xs uppercase tracking-wider">
         &larr; Prev
       </button>
@@ -45,6 +56,16 @@
           Next &rarr;
         </button>
       </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="flex items-center justify-center gap-4 text-[11px] text-[var(--vp-text-muted)] mb-4">
+      <span class="inline-flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-[var(--vp-green)]"></span> Workout
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-[var(--vp-blue-bright)]"></span> Cardio
+      </span>
     </div>
 
     <!-- Weekday Headers (Mon-Sun) -->
@@ -69,18 +90,28 @@
               @click="selectDate(cell.dateStr)"
               class="vp-day-cell w-full h-12 sm:h-14 flex flex-col items-center justify-center cursor-pointer relative"
               :class="{
-                'has-workout': cell.workouts.length > 0 && selectedDate !== cell.dateStr,
-                'is-selected-workout font-bold': cell.workouts.length > 0 && selectedDate === cell.dateStr,
-                'is-selected-empty': cell.workouts.length === 0 && selectedDate === cell.dateStr,
+                'has-both': cell.workouts.length > 0 && cell.cardio.length > 0 && selectedDate !== cell.dateStr,
+                'has-workout': cell.workouts.length > 0 && cell.cardio.length === 0 && selectedDate !== cell.dateStr,
+                'has-cardio': cell.workouts.length === 0 && cell.cardio.length > 0 && selectedDate !== cell.dateStr,
+                'is-selected-both font-bold': cell.workouts.length > 0 && cell.cardio.length > 0 && selectedDate === cell.dateStr,
+                'is-selected-workout font-bold': cell.workouts.length > 0 && cell.cardio.length === 0 && selectedDate === cell.dateStr,
+                'is-selected-cardio font-bold': cell.workouts.length === 0 && cell.cardio.length > 0 && selectedDate === cell.dateStr,
+                'is-selected-empty': cell.workouts.length === 0 && cell.cardio.length === 0 && selectedDate === cell.dateStr,
                 'is-today': cell.isToday && selectedDate !== cell.dateStr
               }">
               <span class="vp-num text-sm font-semibold"
-                    :class="cell.workouts.length > 0 && selectedDate === cell.dateStr ? 'text-[#06120b]' : (cell.workouts.length > 0 || cell.isToday ? 'text-[var(--vp-text)]' : 'text-[var(--vp-text-muted)]')"
+                    :class="selectedDate === cell.dateStr
+                      ? (cell.workouts.length === 0 && cell.cardio.length > 0 ? 'text-white' : (cell.workouts.length > 0 ? 'text-[#06120b]' : 'text-[var(--vp-text)]'))
+                      : (cell.workouts.length > 0 || cell.cardio.length > 0 || cell.isToday ? 'text-[var(--vp-text)]' : 'text-[var(--vp-text-muted)]')"
                     x-text="cell.day"></span>
-              <div class="flex items-center gap-0.5 mt-1" x-show="cell.workouts.length > 0">
-                <template x-for="n in Math.min(cell.workouts.length, 3)" :key="n">
+              <div class="flex items-center gap-0.5 mt-1" x-show="cell.workouts.length > 0 || cell.cardio.length > 0">
+                <template x-for="n in Math.min(cell.workouts.length, 2)" :key="'w-' + n">
                   <span class="w-1.5 h-1.5 rounded-full"
                         :class="selectedDate === cell.dateStr ? 'bg-[#06120b]' : 'bg-[var(--vp-green)]'"></span>
+                </template>
+                <template x-for="n in Math.min(cell.cardio.length, 2)" :key="'c-' + n">
+                  <span class="w-1.5 h-1.5 rounded-full"
+                        :class="selectedDate === cell.dateStr ? (cell.workouts.length === 0 ? 'bg-white' : 'bg-[#06120b]') : 'bg-[var(--vp-blue-bright)]'"></span>
                 </template>
               </div>
             </button>
@@ -100,25 +131,50 @@
       </button>
     </div>
 
-    <template x-if="displayedWorkouts.length > 0">
+    <template x-if="displayedItems.length > 0">
       <div class="space-y-3">
-        <template x-for="w in displayedWorkouts" :key="w.id">
-          <a :href="'/workouts/' + w.id" class="vp-card-interactive block p-5 group">
-            <div class="flex items-center justify-between gap-4">
-              <div>
-                <h4 class="font-bold text-[var(--vp-text)] group-hover:text-[var(--vp-blue-bright)] transition" x-text="w.title"></h4>
-                <p class="text-xs text-[var(--vp-text-muted)] mt-1" x-text="w.date_label + ' at ' + w.time_label + ' • ' + w.location + ' • ' + w.duration_minutes + ' min'"></p>
-              </div>
-              <span class="vp-badge vp-badge-muted shrink-0" x-text="w.exercise_count + ' exercises'"></span>
-            </div>
-          </a>
+        <template x-for="item in displayedItems" :key="item.kind + '-' + item.id">
+          <div>
+            <!-- Lifting Workout Card -->
+            <template x-if="item.kind === 'workout'">
+              <a :href="'/workouts/' + item.id" class="vp-card-interactive block p-5 group">
+                <div class="flex items-center justify-between gap-4">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="vp-badge vp-badge-green !text-[9px] !py-0.5 !px-1.5">Workout</span>
+                      <h4 class="font-bold text-[var(--vp-text)] group-hover:text-[var(--vp-green)] transition" x-text="item.title"></h4>
+                    </div>
+                    <p class="text-xs text-[var(--vp-text-muted)] mt-1" x-text="item.date_label + ' at ' + item.time_label + ' • ' + item.location + ' • ' + item.duration_minutes + ' min'"></p>
+                  </div>
+                  <span class="vp-badge vp-badge-muted shrink-0" x-text="item.exercise_count + ' exercises'"></span>
+                </div>
+              </a>
+            </template>
+
+            <!-- Cardio Session Card -->
+            <template x-if="item.kind === 'cardio'">
+              <a href="/cardio" class="vp-card-interactive block p-5 group">
+                <div class="flex items-center justify-between gap-4">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="vp-badge vp-badge-blue !text-[9px] !py-0.5 !px-1.5">Cardio</span>
+                      <h4 class="font-bold text-[var(--vp-text)] group-hover:text-[var(--vp-blue-bright)] transition" x-text="item.activity_type"></h4>
+                      <span x-show="item.workout_title" class="text-[11px] text-[var(--vp-text-dim)]" x-text="'(after ' + item.workout_title + ')'"></span>
+                    </div>
+                    <p class="text-xs text-[var(--vp-text-muted)] mt-1" x-text="item.date_label + ' at ' + item.time_label + ' • ' + item.duration_minutes + ' min • Pace ' + item.pace"></p>
+                  </div>
+                  <span class="vp-badge vp-badge-blue vp-num shrink-0" x-text="item.distance_km + ' km'"></span>
+                </div>
+              </a>
+            </template>
+          </div>
         </template>
       </div>
     </template>
 
-    <template x-if="displayedWorkouts.length === 0">
+    <template x-if="displayedItems.length === 0">
       <div class="vp-empty-state py-10 text-sm">
-        <span x-text="selectedDate ? 'No workouts logged on this date.' : 'No workouts logged in ' + monthLabel + '.'"></span>
+        <span x-text="selectedDate ? 'No sessions logged on this date.' : 'No sessions logged in ' + monthLabel + '.'"></span>
       </div>
     </template>
   </section>
@@ -126,6 +182,7 @@
 
 <script>
   window.HISTORY_WORKOUTS = {{ workouts_by_date_json | safe }};
+  window.HISTORY_CARDIO = {{ cardio_by_date_json | safe }};
 
   function historyCalendar() {
     const now = new Date();
@@ -136,9 +193,10 @@
       month: now.getMonth(), // 0-indexed
       selectedDate: null,
       workoutsByDate: window.HISTORY_WORKOUTS || {},
+      cardioByDate: window.HISTORY_CARDIO || {},
 
       init() {
-        if (this.workoutsByDate[todayStr]) {
+        if (this.workoutsByDate[todayStr] || this.cardioByDate[todayStr]) {
           this.selectedDate = todayStr;
         }
       },
@@ -170,37 +228,48 @@
             dateStr,
             isToday: dateStr === todayStr,
             workouts: this.workoutsByDate[dateStr] || [],
+            cardio: this.cardioByDate[dateStr] || [],
           });
         }
         return list;
       },
 
       get monthStats() {
-        let count = 0;
-        let activeDays = 0;
+        let workouts = 0;
+        let cardio = 0;
+        const activeSet = new Set();
+
         for (const [dateStr, list] of Object.entries(this.workoutsByDate)) {
-          if (dateStr.startsWith(this.monthPrefix)) {
-            activeDays += 1;
-            count += list.length;
+          if (dateStr.startsWith(this.monthPrefix) && list.length > 0) {
+            activeSet.add(dateStr);
+            workouts += list.length;
           }
         }
-        return { count, activeDays };
+        for (const [dateStr, list] of Object.entries(this.cardioByDate)) {
+          if (dateStr.startsWith(this.monthPrefix) && list.length > 0) {
+            activeSet.add(dateStr);
+            cardio += list.length;
+          }
+        }
+        return { workouts, cardio, activeDays: activeSet.size };
       },
 
-      get displayedWorkouts() {
-        if (this.selectedDate) {
-          return this.workoutsByDate[this.selectedDate] || [];
-        }
-        // Show all sessions in the current month, newest first
+      get displayedItems() {
         const items = [];
-        const dates = Object.keys(this.workoutsByDate)
-          .filter(d => d.startsWith(this.monthPrefix))
-          .sort()
-          .reverse();
-        for (const d of dates) {
-          items.push(...this.workoutsByDate[d]);
+        if (this.selectedDate) {
+          items.push(...(this.workoutsByDate[this.selectedDate] || []));
+          items.push(...(this.cardioByDate[this.selectedDate] || []));
+        } else {
+          const dateSet = new Set([
+            ...Object.keys(this.workoutsByDate).filter(d => d.startsWith(this.monthPrefix)),
+            ...Object.keys(this.cardioByDate).filter(d => d.startsWith(this.monthPrefix)),
+          ]);
+          for (const d of dateSet) {
+            items.push(...(this.workoutsByDate[d] || []));
+            items.push(...(this.cardioByDate[d] || []));
+          }
         }
-        return items;
+        return items.sort((a, b) => (b.sort_ts || '').localeCompare(a.sort_ts || ''));
       },
 
       selectDate(dateStr) {
@@ -231,7 +300,7 @@
         const d = new Date();
         this.year = d.getFullYear();
         this.month = d.getMonth();
-        this.selectedDate = this.workoutsByDate[todayStr] ? todayStr : null;
+        this.selectedDate = (this.workoutsByDate[todayStr] || this.cardioByDate[todayStr]) ? todayStr : null;
       },
     };
   }
