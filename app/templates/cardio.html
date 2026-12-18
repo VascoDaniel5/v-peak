@@ -94,13 +94,15 @@
     {{ stat_card("This Month", stats.month_count) }}
   </section>
 
-  <!-- Activity Filter Pills -->
+  <!-- Activity Filter Pills (Only activities with logged sessions) -->
+  {% if logged_activities %}
   <div class="row-wrap">
     <a href="/cardio" class="pill {% if not selected_activity %}is-active{% endif %}">All</a>
-    {% for act in activities %}
+    {% for act in logged_activities %}
     <a href="/cardio?activity={{ act }}" class="pill {% if selected_activity == act %}is-active{% endif %}">{{ act }}</a>
     {% endfor %}
   </div>
+  {% endif %}
 
   <!-- Charts -->
   <div x-show="hasChartData" x-cloak class="grid-2">

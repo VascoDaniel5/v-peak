@@ -67,6 +67,9 @@ def cardio_page(
     db_activities = [
         a for a in session.exec(select(CardioSession.activity_type).distinct()).all() if a
     ]
+    logged_activities = [a for a in STANDARD_CARDIO_ACTIVITIES if a in db_activities] + sorted(
+        a for a in db_activities if a not in STANDARD_CARDIO_ACTIVITIES
+    )
     all_activities = list(STANDARD_CARDIO_ACTIVITIES) + [
         a for a in db_activities if a not in STANDARD_CARDIO_ACTIVITIES
     ]
@@ -77,6 +80,7 @@ def cardio_page(
         context={
             "cardio_sessions": serialized,
             "activities": all_activities,
+            "logged_activities": logged_activities,
             "selected_activity": activity or "",
             "stats": {
                 "count": len(filtered),
