@@ -309,8 +309,9 @@
 }
 
 .badge-pr {
-  background-color: var(--success);
-  color: #06130a;
+  background-color: var(--pr-soft);
+  border: 1px solid var(--pr-border);
+  color: var(--pr-text);
   font-weight: 750;
 }
 

@@ -51,6 +51,11 @@
   --danger-soft: rgba(239, 68, 68, 0.12);
   --danger-border: rgba(239, 68, 68, 0.4);
 
+  /* Personal Record Highlight: Warm Gold */
+  --pr-text: #fbbf24;
+  --pr-soft: rgba(245, 158, 11, 0.15);
+  --pr-border: rgba(245, 158, 11, 0.45);
+
   /* Chart Grid */
   --chart-grid: rgba(161, 168, 179, 0.12);
   --chart-zero: rgba(243, 244, 246, 0.32);
@@ -121,6 +126,10 @@
   --danger: #dc2626;
   --danger-soft: rgba(220, 38, 38, 0.09);
   --danger-border: rgba(220, 38, 38, 0.34);
+
+  --pr-text: #b45309;
+  --pr-soft: rgba(217, 119, 6, 0.12);
+  --pr-border: rgba(217, 119, 6, 0.4);
 
   --chart-grid: rgba(74, 81, 93, 0.12);
   --chart-zero: rgba(20, 21, 23, 0.35);

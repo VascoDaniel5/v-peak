@@ -138,6 +138,7 @@
           <div class="row-wrap" style="gap:0.5rem;">
             <h2 class="section-heading" style="font-size:1.0625rem;">{{ we.exercise.name }}</h2>
             <span class="badge badge-muted num" x-text="sets.length + (sets.length === 1 ? ' set' : ' sets')"></span>
+            <span x-show="sets.some(s => s.is_pr)" x-cloak class="badge badge-pr" title="Personal Record achieved in this exercise">&#9733; PR</span>
           </div>
           <p class="text-xs text-muted">
             {{ we.exercise.muscle_group }}
@@ -155,6 +156,17 @@
         <!-- Logged Sets List (Responsive: stacked rows on iPhone, columns on Desktop) -->
         <template x-if="sets.length > 0">
           <div class="set-list">
+            <div class="set-list-header">
+              <span>Set</span>
+              <span class="set-primary-mobile">Weight &times; Reps</span>
+              <span class="set-desktop-cell">Type</span>
+              <span class="set-desktop-cell">Weight</span>
+              <span class="set-desktop-cell">Reps</span>
+              <span class="set-desktop-cell">Est 1RM</span>
+              <span class="text-right" x-show="editMode">Action</span>
+              <span x-show="!editMode"></span>
+            </div>
+
             <template x-for="s in sets" :key="s.id">
               <div>
                 <!-- Display Row -->
@@ -168,7 +180,7 @@
                           :class="s.set_type === 'Failure' || s.set_type === 'Cluster' ? 'badge-accent' : 'badge-muted'"
                           x-text="s.set_type"></span>
                     <span x-show="s.est_1rm !== null" class="text-xs text-secondary num" x-text="'1RM ' + s.est_1rm"></span>
-                    <span x-show="s.is_pr" class="badge badge-pr">PR</span>
+                    <span x-show="s.is_pr" class="badge badge-pr">&#9733; PR</span>
                   </div>
 
                   <!-- Desktop Columns -->
@@ -191,7 +203,7 @@
                   </div>
                   <div class="set-desktop-cell num text-secondary">
                     <span x-text="s.est_1rm !== null ? s.est_1rm : '—'"></span>
-                    <span x-show="s.is_pr" class="badge badge-pr" style="margin-left:0.35rem;">PR</span>
+                    <span x-show="s.is_pr" class="badge badge-pr" style="margin-left:0.35rem;">&#9733; PR</span>
                   </div>
 
                   <!-- Row Actions -->
@@ -199,6 +211,7 @@
                     <button type="button" @click="startEdit(s)" class="btn btn-ghost btn-sm">Edit</button>
                     <button type="button" @click="deleteSet(s.id)" class="btn btn-danger btn-sm">Del</button>
                   </div>
+                  <div x-show="!editMode"></div>
                 </div>
 
                 <!-- Inline Edit Row -->

@@ -152,7 +152,7 @@
                 <td class="text-right num text-secondary">
                   {% if s.set_type in ['Failure', 'Cluster'] %}
                     {{ estimate_1rm(s.weight, (s.cluster_reps.split(',')|map('int')|max) if s.set_type == 'Cluster' else s.reps) }}
-                    {% if s.is_pr %}<span class="badge badge-pr" style="margin-left:0.35rem;">PR</span>{% endif %}
+                    {% if s.is_pr %}<span class="badge badge-pr" style="margin-left:0.35rem;">&#9733; PR</span>{% endif %}
                   {% else %}
                     —
                   {% endif %}
