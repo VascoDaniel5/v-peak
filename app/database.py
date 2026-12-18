@@ -60,10 +60,18 @@ def create_db_and_tables() -> None:
             conn.execute(text("CREATE INDEX IF NOT EXISTS ix_exercises_created_at ON exercises (created_at)"))
             conn.execute(text("PRAGMA foreign_keys=ON"))
 
-        # 3. Safely add is_completed column to workouts without losing existing data
+        # 3. Safely add is_completed and client_sync_id columns without losing existing data
         workout_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(workouts)")).fetchall()]
         if "is_completed" not in workout_cols:
             conn.execute(text("ALTER TABLE workouts ADD COLUMN is_completed BOOLEAN NOT NULL DEFAULT 1"))
+        if "client_sync_id" not in workout_cols:
+            conn.execute(text("ALTER TABLE workouts ADD COLUMN client_sync_id VARCHAR"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_workouts_client_sync_id ON workouts (client_sync_id)"))
+
+        cardio_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(cardio_sessions)")).fetchall()]
+        if "client_sync_id" not in cardio_cols:
+            conn.execute(text("ALTER TABLE cardio_sessions ADD COLUMN client_sync_id VARCHAR"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_cardio_sessions_client_sync_id ON cardio_sessions (client_sync_id)"))
 
 
 def get_session():

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="V-Peak" />
+  <meta name="theme-color" content="#0c0d0f" id="meta-theme-color" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
+  <link rel="apple-touch-icon" href="/static/icon.svg" />
+  <title>Offline Logger — V-Peak</title>
+  <script>
+    (function () {
+      if (localStorage.getItem('vpeak_theme') === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+        var m = document.getElementById('meta-theme-color');
+        if (m) m.setAttribute('content', '#f5f5f3');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script defer src="/static/js/app.js"></script>
+  <script defer src="/static/js/offline.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+</head>
+<body x-data="offlineLogger()" x-init="init()">
+  <div class="page-container page-container-narrow stack-lg">
+
+    <header class="page-header">
+      <div class="stack-xs">
+        <div class="row" style="gap:0.5rem;">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 18L10 6l4.5 8.5L17.5 10 21 18" />
+            </svg>
+          </span>
+          <span class="badge badge-accent">Offline Mode</span>
+        </div>
+        <h1 class="page-title" style="margin-top:0.35rem;">Gym Logger</h1>
+        <p class="page-subtitle">Your PC is unreachable. Everything you log is saved locally and syncs automatically when your PC is back on.</p>
+      </div>
+      <div class="row-wrap">
+        <button type="button" @click="trySyncNow()" :disabled="syncing" class="btn btn-primary btn-sm">
+          <span x-text="syncing ? 'Checking PC...' : 'Try Sync / Reconnect'"></span>
+        </button>
+      </div>
+    </header>
+
+    <div x-show="statusMessage" x-cloak class="sync-bar">
+      <span x-text="statusMessage"></span>
+    </div>
+
+    <!-- Mode Tabs -->
+    <div class="segmented" role="tablist">
+      <button type="button" role="tab" @click="tab = 'workout'" class="segmented-btn" :class="tab === 'workout' ? 'is-active' : ''">
+        Workout
+      </button>
+      <button type="button" role="tab" @click="tab = 'cardio'" class="segmented-btn" :class="tab === 'cardio' ? 'is-active' : ''">
+        Cardio
+      </button>
+    </div>
+
+    <!-- OFFLINE WORKOUT TAB -->
+    <div x-show="tab === 'workout'" class="stack-md">
+      <!-- Start Draft Form -->
+      <form x-show="!draft" @submit.prevent="startWorkout()" class="card stack-md">
+        <span class="eyebrow">Start Offline Workout</span>
+        <div class="field">
+          <label class="field-label">Workout Title *</label>
+          <input type="text" x-model="startForm.title" placeholder="e.g., Push Day" required class="input" />
+        </div>
+        <div class="field">
+          <label class="field-label">Location / Gym</label>
+          <input type="text" x-model="startForm.location" placeholder="e.g., Fitness Hut" class="input" />
+        </div>
+        <button type="submit" class="btn btn-accent btn-lg btn-block">Start Offline Session</button>
+      </form>
+
+      <!-- Active Offline Draft -->
+      <div x-show="draft" x-cloak class="stack-md">
+        <div class="live-banner">
+          <div class="stack-xs" style="gap:0.2rem;">
+            <div class="row" style="gap:0.4rem;">
+              <span class="live-dot"></span>
+              <span class="eyebrow text-success">Recording Offline</span>
+            </div>
+            <h2 class="section-heading" x-text="draft?.title"></h2>
+            <span class="text-xs text-secondary num" x-text="(draft?.location || '') + ' · ' + (draft?.exercises?.length || 0) + ' exercises'"></span>
+          </div>
+          <div class="row" style="gap:0.4rem;">
+            <button type="button" @click="openFinish()" class="btn btn-success btn-sm">Finish &amp; Save</button>
+            <button type="button" @click="discardDraft()" class="btn btn-danger btn-sm">Discard</button>
+          </div>
+        </div>
+
+        <!-- Add Exercise -->
+        <section class="card stack-sm">
+          <div class="row-between">
+            <span class="eyebrow">Add Exercise</span>
+            <button type="button" @click="showNewExercise = !showNewExercise" class="btn btn-ghost btn-sm"
+                    x-text="showNewExercise ? 'Pick Cached' : '+ Create New'"></button>
+          </div>
+
+          <div x-show="!showNewExercise" class="filter-bar">
+            <select x-model="selectedExerciseId" class="select filter-grow">
+              <option value="">Select cached exercise...</option>
+              <template x-for="ex in exercises" :key="ex.id">
+                <option :value="ex.id" x-text="ex.name + ' — ' + ex.machine_type + (ex.machine_make ? ' (' + ex.machine_make + ')' : '')"></option>
+              </template>
+            </select>
+            <button type="button" @click="addExistingExercise()" class="btn btn-primary">Add</button>
+          </div>
+
+          <form x-show="showNewExercise" x-cloak @submit.prevent="createAndAddExercise()" class="stack-sm">
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label">Exercise Name *</label>
+                <input type="text" x-model="newEx.name" required class="input" placeholder="e.g., Bench Press" />
+              </div>
+              <div class="field">
+                <label class="field-label">Muscle Group</label>
+                <select x-model="newEx.muscle_group" class="select">
+                  <template x-for="mg in muscleGroups" :key="mg">
+                    <option :value="mg" x-text="mg"></option>
+                  </template>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label">Machine Type</label>
+                <select x-model="newEx.machine_type" class="select">
+                  <template x-for="mt in machineTypes" :key="mt">
+                    <option :value="mt" x-text="mt"></option>
+                  </template>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label">Machine Make</label>
+                <input type="text" x-model="newEx.machine_make" class="input" placeholder="Optional" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-accent">Create &amp; Add</button>
+          </form>
+        </section>
+
+        <!-- Logged Exercises in Draft -->
+        <template x-for="ex in (draft ? draft.exercises : [])" :key="ex.uid">
+          <section class="card stack-md">
+            <div class="exercise-accordion-head" @click="ex.expanded = !ex.expanded">
+              <div>
+                <div class="row-wrap" style="gap:0.45rem;">
+                  <h3 class="section-heading" x-text="ex.name"></h3>
+                  <span class="badge badge-muted num" x-text="ex.sets.length + ' sets'"></span>
+                </div>
+                <p class="text-xs text-muted" x-text="ex.muscle_group + ' · ' + ex.machine_type"></p>
+              </div>
+              <svg class="chevron" :class="ex.expanded ? 'is-open' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+
+            <div x-show="ex.expanded" class="stack-sm">
+              <div x-show="ex.sets.length > 0" class="set-list">
+                <template x-for="s in ex.sets" :key="s.uid">
+                  <div class="set-row">
+                    <span class="mono text-xs text-muted" x-text="'#' + s.set_number"></span>
+                    <div class="row-wrap" style="gap:0.45rem;">
+                      <span class="font-bold num" x-text="s.weight + ' × ' + (s.set_type === 'Cluster' ? s.cluster_reps.join('-') : s.reps)"></span>
+                      <span class="badge" :class="s.set_type === 'Failure' || s.set_type === 'Cluster' ? 'badge-accent' : 'badge-muted'" x-text="s.set_type"></span>
+                    </div>
+                    <button type="button" @click="deleteSet(ex, s.uid)" class="btn btn-danger btn-sm">Del</button>
+                  </div>
+                </template>
+              </div>
+
+              <form @submit.prevent="logSet(ex)" class="stack-sm">
+                <div class="set-form-grid">
+                  <div class="field">
+                    <label class="field-label">Weight</label>
+                    <input type="text" inputmode="decimal" x-model="ex.newSet.weight" placeholder="0" required class="input" @focus="$el.select()" />
+                  </div>
+                  <div class="field" x-show="ex.newSet.set_type !== 'Cluster'">
+                    <label class="field-label">Reps</label>
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="ex.newSet.reps" placeholder="0" :required="ex.newSet.set_type !== 'Cluster'" class="input" @focus="$el.select()" />
+                  </div>
+                  <div class="field" x-show="ex.newSet.set_type === 'Cluster'" x-cloak>
+                    <label class="field-label">Clusters</label>
+                    <input type="number" inputmode="numeric" x-model.number="ex.newSet.numClusters" @input="syncClusters(ex)" min="2" max="10" class="input" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label">Type</label>
+                    <select x-model="ex.newSet.set_type" class="select">
+                      <option value="Warmup">Warmup</option>
+                      <option value="Feeder">Feeder</option>
+                      <option value="Failure">Failure</option>
+                      <option value="Cluster">Cluster</option>
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn-accent">Log Set</button>
+                </div>
+
+                <div x-show="ex.newSet.set_type === 'Cluster'" x-cloak class="cluster-box">
+                  <span class="eyebrow" style="width:100%;">Reps per Cluster</span>
+                  <template x-for="(val, idx) in ex.newSet.clusterReps" :key="idx">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="ex.newSet.clusterReps[idx]" placeholder="Reps" class="input input-compact cluster-input" />
+                  </template>
+                </div>
+              </form>
+            </div>
+          </section>
+        </template>
+      </div>
+    </div>
+
+    <!-- OFFLINE CARDIO TAB -->
+    <form x-show="tab === 'cardio'" x-cloak @submit.prevent="saveOfflineCardio()" class="card stack-md">
+      <span class="eyebrow">Log Offline Cardio</span>
+      <div class="row-wrap">
+        <template x-for="act in cardioActivities" :key="act">
+          <button type="button" @click="cardioForm.activity_type = act" class="pill"
+                  :class="cardioForm.activity_type === act ? 'is-active' : ''" x-text="act"></button>
+        </template>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label class="field-label">Date &amp; Time</label>
+          <input type="datetime-local" x-model="cardioForm.started_at" required class="input" />
+        </div>
+        <div class="field">
+          <label class="field-label">Duration (min) *</label>
+          <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="cardioForm.duration_minutes" required placeholder="25" class="input" />
+        </div>
+        <div class="field">
+          <label class="field-label">Distance (km) *</label>
+          <input type="text" inputmode="decimal" x-model="cardioForm.distance_km" required placeholder="3.5" class="input" />
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label class="field-label">Avg BPM</label>
+          <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="cardioForm.bpm_avg" placeholder="Optional" class="input" />
+        </div>
+        <div class="field">
+          <label class="field-label">Max BPM</label>
+          <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="cardioForm.bpm_high" placeholder="Optional" class="input" />
+        </div>
+        <div class="field">
+          <label class="field-label">Notes</label>
+          <input type="text" x-model="cardioForm.notes" placeholder="Optional" class="input" />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg btn-block">Save Cardio Locally</button>
+    </form>
+
+    <!-- Pending Sync Queue -->
+    <section x-show="pendingWorkouts.length > 0 || pendingCardio.length > 0" x-cloak class="card stack-sm">
+      <div class="row-between">
+        <span class="eyebrow text-accent">Saved Locally — Waiting for PC</span>
+        <button type="button" @click="trySyncNow()" :disabled="syncing" class="btn btn-accent btn-sm">Sync Now</button>
+      </div>
+      <div class="stack-xs">
+        <template x-for="w in pendingWorkouts" :key="w.client_sync_id">
+          <div class="row-between" style="padding:0.65rem; border-radius:var(--radius-sm); background:var(--bg-elevated); border:1px solid var(--border);">
+            <div>
+              <span class="badge badge-success">Workout</span>
+              <strong style="margin-left:0.4rem;" x-text="w.title"></strong>
+              <div class="text-xs text-muted num" x-text="w.started_at.replace('T', ' ') + ' · ' + w.exercises.length + ' ex · ' + w.duration_minutes + ' min'"></div>
+            </div>
+          </div>
+        </template>
+        <template x-for="c in pendingCardio" :key="c.client_sync_id">
+          <div class="row-between" style="padding:0.65rem; border-radius:var(--radius-sm); background:var(--bg-elevated); border:1px solid var(--border);">
+            <div>
+              <span class="badge badge-info">Cardio</span>
+              <strong style="margin-left:0.4rem;" x-text="c.activity_type"></strong>
+              <div class="text-xs text-muted num" x-text="c.distance_km + ' km · ' + c.duration_minutes + ' min'"></div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <!-- Finish Offline Workout Modal -->
+    <div x-show="showFinishModal" x-cloak @click.self="showFinishModal = false" class="modal-backdrop">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 class="section-heading">Finish Offline Workout</h2>
+          <button type="button" @click="showFinishModal = false" class="btn-icon">&times;</button>
+        </div>
+        <form @submit.prevent="completeWorkout()" class="stack-sm">
+          <div class="field">
+            <label class="field-label">Duration (Minutes) *</label>
+            <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="finishForm.duration_minutes" required class="input" />
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label class="field-label">Bodyweight</label>
+              <input type="text" inputmode="decimal" x-model="finishForm.bodyweight" placeholder="kg" class="input" />
+            </div>
+            <div class="field">
+              <label class="field-label">Avg BPM</label>
+              <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="finishForm.bpm_avg" class="input" />
+            </div>
+            <div class="field">
+              <label class="field-label">Max BPM</label>
+              <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="finishForm.bpm_high" class="input" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Notes</label>
+            <textarea x-model="finishForm.notes" rows="2" class="textarea"></textarea>
+          </div>
+          <div class="row" style="margin-top:0.5rem;">
+            <button type="submit" class="btn btn-success btn-lg" style="flex:1;">Save Locally</button>
+            <button type="button" @click="showFinishModal = false" class="btn btn-ghost btn-lg">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

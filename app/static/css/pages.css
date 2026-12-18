@@ -1,0 +1,304 @@
+/* ==========================================================================
+   Page-Specific Layouts & Responsive Patterns
+   ========================================================================== */
+
+/* --- Login Page --- */
+.login-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1rem;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 2rem 1.75rem;
+}
+
+/* --- Calendar Strip & Monthly Grid --- */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+@media (min-width: 640px) {
+  .calendar-grid {
+    gap: 0.5rem;
+  }
+}
+
+.day-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 54px;
+  padding: 0.5rem 0.25rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  transition: border-color var(--ease-fast), background-color var(--ease-fast);
+}
+
+.day-cell:hover {
+  border-color: var(--border-strong);
+}
+
+.day-cell.has-workout {
+  background-color: var(--cal-workout-bg);
+  border-color: var(--cal-workout-border);
+}
+
+.day-cell.has-cardio {
+  background-color: var(--cal-cardio-bg);
+  border-color: var(--cal-cardio-border);
+}
+
+.day-cell.has-both {
+  background-color: var(--cal-both-bg);
+  border-color: var(--cal-both-border);
+}
+
+.day-cell.is-today {
+  border-color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--text-primary);
+}
+
+.day-cell.is-selected {
+  background-color: var(--cta-bg);
+  border-color: var(--cta-bg);
+  color: var(--cta-text);
+}
+
+.day-cell.is-selected .day-name,
+.day-cell.is-selected .day-num {
+  color: var(--cta-text);
+}
+
+.day-name {
+  font-size: 0.625rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.day-num {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.day-dots {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 6px;
+}
+
+/* --- Exercise Library Grid (Touch-Friendly Cards, No Hover-Only Tooltips) --- */
+.exercise-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.875rem;
+}
+
+@media (min-width: 640px) {
+  .exercise-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .exercise-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.exercise-card-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.exercise-mini-stat-label {
+  font-size: 0.625rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.exercise-mini-stat-val {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+  font-weight: 700;
+  margin-top: 0.15rem;
+}
+
+/* --- Filter Bar --- */
+.filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+@media (min-width: 640px) {
+  .filter-bar {
+    flex-direction: row;
+    align-items: center;
+  }
+  .filter-bar .filter-grow {
+    flex: 1;
+  }
+  .filter-bar .filter-select {
+    width: 180px;
+  }
+}
+
+/* --- Workout Detail & Mobile-First Set Logger --- */
+.exercise-accordion-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+  transition: transform var(--ease-base), color var(--ease-base);
+}
+
+.chevron.is-open {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+
+.set-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.set-list-header {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+
+.set-row {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+}
+
+.set-row:last-child {
+  border-bottom: none;
+}
+
+@media (min-width: 640px) {
+  .set-list-header,
+  .set-row {
+    grid-template-columns: 44px 96px 1fr 1fr 120px auto;
+  }
+}
+
+.set-primary-mobile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.set-desktop-cell {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .set-primary-mobile {
+    display: none;
+  }
+  .set-desktop-cell {
+    display: block;
+  }
+}
+
+.set-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+@media (min-width: 640px) {
+  .set-form-grid {
+    grid-template-columns: 1fr 1fr 140px auto;
+    align-items: end;
+  }
+}
+
+.cluster-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.cluster-input {
+  width: 68px !important;
+  text-align: center;
+}
+
+/* --- Charts --- */
+.chart-box {
+  position: relative;
+  height: 220px;
+  width: 100%;
+}
+
+.chart-box-tall {
+  height: 245px;
+}
+
+/* --- Divider --- */
+.divider {
+  height: 1px;
+  background-color: var(--border);
+  border: none;
+  margin: 0.5rem 0;
+}

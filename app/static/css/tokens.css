@@ -1,0 +1,162 @@
+/* ==========================================================================
+   V-Peak Design Tokens — Precision Obsidian (Dark Default + Light Mode)
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-canvas: #0c0d0f;
+  --bg-surface: #131518;
+  --bg-elevated: #1a1d22;
+  --bg-hover: #21252c;
+  --bg-glass: rgba(12, 13, 15, 0.88);
+  --bg-backdrop: rgba(6, 7, 9, 0.72);
+
+  /* Borders */
+  --border: #242830;
+  --border-subtle: rgba(36, 40, 48, 0.65);
+  --border-strong: #363c48;
+
+  /* Typography */
+  --text-primary: #f3f4f6;
+  --text-secondary: #a1a8b3;
+  --text-muted: #6f7785;
+  --text-inverse: #0c0d0f;
+
+  /* Primary CTA (Bone White on Obsidian) */
+  --cta-bg: #f3f4f6;
+  --cta-hover: #ffffff;
+  --cta-text: #0c0d0f;
+
+  /* Signature Neutral Accent: Platinum / Zinc */
+  --accent: #e4e4e7;
+  --accent-hover: #ffffff;
+  --accent-soft: rgba(228, 228, 231, 0.1);
+  --accent-border: rgba(228, 228, 231, 0.28);
+
+  /* Semantic: Mineral Green (Positive Stats, Deltas, Live) */
+  --success: #22c55e;
+  --success-hover: #34d36e;
+  --success-soft: rgba(34, 197, 94, 0.12);
+  --success-border: rgba(34, 197, 94, 0.36);
+
+  /* Secondary Neutral: Cool Slate (Cardio distinction without clashing blue) */
+  --info: #a1a8b3;
+  --info-soft: rgba(161, 168, 179, 0.12);
+  --info-border: rgba(161, 168, 179, 0.32);
+
+  /* Semantic: Signal Red (Negative Stats, Deltas, Destructive) */
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.12);
+  --danger-border: rgba(239, 68, 68, 0.4);
+
+  /* Personal Record Highlight: Warm Gold */
+  --pr-text: #fbbf24;
+  --pr-soft: rgba(245, 158, 11, 0.15);
+  --pr-border: rgba(245, 158, 11, 0.45);
+
+  /* Calendar Tonal Steps (Cardio = grey, Workout = lighter grey, Both = whiter) */
+  --cal-cardio-bg: rgba(113, 118, 128, 0.18);
+  --cal-cardio-border: rgba(113, 118, 128, 0.36);
+  --dot-cardio: #7c8391;
+
+  --cal-workout-bg: rgba(186, 192, 202, 0.2);
+  --cal-workout-border: rgba(186, 192, 202, 0.44);
+  --dot-workout: #cfd5df;
+
+  --cal-both-bg: rgba(243, 244, 246, 0.3);
+  --cal-both-border: rgba(243, 244, 246, 0.72);
+
+  /* Chart Grid */
+  --chart-grid: rgba(161, 168, 179, 0.12);
+  --chart-zero: rgba(243, 244, 246, 0.32);
+
+  /* Typography Scale */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Spacing & Layout */
+  --sidebar-width: 236px;
+  --topbar-height: 54px;
+  --tabbar-height: 58px;
+  --content-max: 1080px;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* Elevation (subtle — hairline borders do the heavy lifting) */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+
+  /* Transitions */
+  --ease-fast: 140ms cubic-bezier(0.2, 0, 0, 1);
+  --ease-base: 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-canvas: #f5f5f3;
+  --bg-surface: #ffffff;
+  --bg-elevated: #efefec;
+  --bg-hover: #e6e6e2;
+  --bg-glass: rgba(245, 245, 243, 0.9);
+  --bg-backdrop: rgba(15, 17, 21, 0.45);
+
+  --border: #e2e2dd;
+  --border-subtle: rgba(226, 226, 221, 0.75);
+  --border-strong: #c7c7c0;
+
+  --text-primary: #141517;
+  --text-secondary: #4a515d;
+  --text-muted: #767e8c;
+  --text-inverse: #ffffff;
+
+  --cta-bg: #141517;
+  --cta-hover: #26292e;
+  --cta-text: #ffffff;
+
+  --accent: #27272a;
+  --accent-hover: #09090b;
+  --accent-soft: rgba(39, 39, 42, 0.08);
+  --accent-border: rgba(39, 39, 42, 0.24);
+
+  --success: #16a34a;
+  --success-hover: #15803d;
+  --success-soft: rgba(22, 163, 74, 0.1);
+  --success-border: rgba(22, 163, 74, 0.32);
+
+  --info: #52525b;
+  --info-soft: rgba(82, 82, 91, 0.1);
+  --info-border: rgba(82, 82, 91, 0.28);
+
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.09);
+  --danger-border: rgba(220, 38, 38, 0.34);
+
+  --pr-text: #b45309;
+  --pr-soft: rgba(217, 119, 6, 0.12);
+  --pr-border: rgba(217, 119, 6, 0.4);
+
+  --cal-cardio-bg: rgba(113, 118, 128, 0.12);
+  --cal-cardio-border: rgba(113, 118, 128, 0.32);
+  --dot-cardio: #717680;
+
+  --cal-workout-bg: rgba(63, 67, 74, 0.16);
+  --cal-workout-border: rgba(63, 67, 74, 0.4);
+  --dot-workout: #3f434a;
+
+  --cal-both-bg: rgba(20, 21, 23, 0.2);
+  --cal-both-border: rgba(20, 21, 23, 0.6);
+
+  --chart-grid: rgba(74, 81, 93, 0.12);
+  --chart-zero: rgba(20, 21, 23, 0.35);
+
+  --shadow-sm: 0 1px 2px rgba(20, 21, 23, 0.05);
+  --shadow-modal: 0 24px 48px -12px rgba(20, 21, 23, 0.2);
+}

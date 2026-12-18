@@ -30,6 +30,7 @@ class Workout(SQLModel, table=True):
     bpm_avg: Optional[int] = Field(default=None)
     bpm_high: Optional[int] = Field(default=None)
     is_completed: bool = Field(default=True)
+    client_sync_id: Optional[str] = Field(default=None, index=True)
 
     exercises: List["WorkoutExercise"] = Relationship(
         back_populates="workout",
@@ -74,5 +75,6 @@ class CardioSession(SQLModel, table=True):
     bpm_high: Optional[int] = Field(default=None)
     notes: Optional[str] = Field(default=None)
     workout_id: Optional[int] = Field(default=None, foreign_key="workouts.id", index=True)
+    client_sync_id: Optional[str] = Field(default=None, index=True)
 
     

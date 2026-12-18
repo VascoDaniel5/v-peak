@@ -1,45 +1,45 @@
 {% extends "base.html" %}
+{% from "macros.html" import stat_card, empty_state %}
 {% block title %}Cardio — V-Peak{% endblock %}
+
+{% block head_scripts %}
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
+<script defer src="/static/js/charts.js"></script>
+<script defer src="/static/js/cardio.js"></script>
+{% endblock %}
+
 {% block content %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
+<div class="stack-lg" x-data="cardioHub({{ 'true' if not cardio_sessions else 'false' }}, '{{ selected_activity or 'Treadmill' }}')" x-init="init()">
 
-<div class="space-y-8" x-data="cardioHub()" x-init="init()">
-
-  <!-- Header -->
-  <div class="vp-page-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <header class="page-header">
     <div>
-      <h1 class="text-3xl font-extrabold tracking-tight text-[var(--vp-text)]">Cardio</h1>
-      <p class="text-sm text-[var(--vp-text-muted)] mt-1">
-        Log treadmill cooldowns, outdoor runs, and weekend walks in seconds.
-      </p>
+      <div class="eyebrow">Conditioning</div>
+      <h1 class="page-title" style="margin-top:0.2rem;">Cardio</h1>
+      <p class="page-subtitle">Treadmill sessions, outdoor runs, and conditioning logs.</p>
     </div>
-    <div class="flex items-center gap-2 self-start">
-      <a href="/export/cardio/csv" title="Export Cardio CSV" class="vp-btn vp-btn-outline px-3 py-2 text-xs uppercase tracking-wider">
-        CSV
-      </a>
-      <button type="button" @click="showForm = !showForm" class="vp-btn vp-btn-primary px-4 py-2 text-xs uppercase tracking-wider">
+    <div class="row-wrap">
+      <a href="/export/cardio/csv" class="btn btn-ghost btn-sm">Export CSV</a>
+      <button type="button" @click="showForm = !showForm" class="btn btn-primary">
         <span x-text="showForm ? 'Close Form' : '+ Log Cardio'"></span>
       </button>
     </div>
-  </div>
+  </header>
 
-  <!-- Quick Log Cardio Form -->
-  <section x-show="showForm" x-cloak class="vp-card p-6 border-[var(--vp-blue-border)] space-y-5">
-    <div class="flex items-center justify-between border-b border-[var(--vp-border)] pb-3">
-      <h2 class="text-sm font-bold uppercase tracking-wider text-[var(--vp-blue-bright)]">Log Cardio Session</h2>
-      <span class="text-[11px] text-[var(--vp-text-dim)]">* required</span>
+  <!-- Quick Log Form -->
+  <section x-show="showForm" x-cloak class="card card-accent stack-md">
+    <div class="row-between">
+      <span class="eyebrow text-accent">New Cardio Session</span>
+      <span class="text-xs text-muted">* required</span>
     </div>
 
-    <form action="/cardio" method="post" class="space-y-5">
+    <form action="/cardio" method="post" class="stack-md">
       <input type="hidden" name="activity_type" :value="newActivity" />
 
-      <!-- Activity Pills -->
-      <div class="space-y-2">
-        <label class="vp-label">Activity *</label>
-        <div class="flex flex-wrap gap-2">
+      <div class="field">
+        <label class="field-label">Activity *</label>
+        <div class="row-wrap">
           {% for act in activities %}
-          <button type="button" @click="newActivity = '{{ act }}'"
-                  class="vp-pill !py-1.5 !px-3"
+          <button type="button" @click="newActivity = '{{ act }}'" class="pill"
                   :class="newActivity === '{{ act }}' ? 'is-active' : ''">
             {{ act }}
           </button>
@@ -47,205 +47,167 @@
         </div>
       </div>
 
-      <!-- Mandatory Fields -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="space-y-1.5">
-          <label class="vp-label">Date &amp; Time *</label>
-          <input type="datetime-local" name="started_at" required :value="localNow()" class="vp-input" />
+      <div class="grid-3">
+        <div class="field">
+          <label class="field-label">Date &amp; Time *</label>
+          <input type="datetime-local" name="started_at" required :value="localNow()" class="input" />
         </div>
-        <div class="space-y-1.5">
-          <label class="vp-label">Duration (Mins) *</label>
-          <input type="number" name="duration_minutes" min="1" placeholder="e.g., 25" required class="vp-input" />
+        <div class="field">
+          <label class="field-label">Duration (Mins) *</label>
+          <input type="text" inputmode="numeric" pattern="[0-9]*" name="duration_minutes" placeholder="25" required class="input" />
         </div>
-        <div class="space-y-1.5">
-          <label class="vp-label">Distance (km) *</label>
-          <input type="number" step="0.01" min="0" name="distance_km" placeholder="e.g., 3.5" required class="vp-input" />
-        </div>
-      </div>
-
-      <!-- Optional Fields -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-[var(--vp-border)]">
-        <div class="space-y-1.5">
-          <label class="vp-label">Avg BPM <span class="text-[var(--vp-text-dim)] font-normal">(optional)</span></label>
-          <input type="number" name="bpm_avg" min="30" max="240" placeholder="e.g., 142" class="vp-input" />
-        </div>
-        <div class="space-y-1.5">
-          <label class="vp-label">Max BPM <span class="text-[var(--vp-text-dim)] font-normal">(optional)</span></label>
-          <input type="number" name="bpm_high" min="30" max="240" placeholder="e.g., 168" class="vp-input" />
-        </div>
-        <div class="space-y-1.5">
-          <label class="vp-label">Notes <span class="text-[var(--vp-text-dim)] font-normal">(optional)</span></label>
-          <input type="text" name="notes" placeholder="e.g., 10% incline walk" class="vp-input" />
+        <div class="field">
+          <label class="field-label">Distance (km) *</label>
+          <input type="text" inputmode="decimal" name="distance_km" placeholder="3.5" required class="input" />
         </div>
       </div>
 
-      <div class="flex gap-3 pt-1">
-        <button type="submit" class="vp-btn vp-btn-primary flex-1 py-2.5 text-sm">
-          Save Cardio Session
-        </button>
-        <button type="button" @click="showForm = false" class="vp-btn vp-btn-outline px-5 py-2.5 text-sm">
-          Cancel
-        </button>
+      <hr class="divider" />
+
+      <div class="grid-3">
+        <div class="field">
+          <label class="field-label">Avg BPM</label>
+          <input type="text" inputmode="numeric" pattern="[0-9]*" name="bpm_avg" placeholder="Optional" class="input" />
+        </div>
+        <div class="field">
+          <label class="field-label">Max BPM</label>
+          <input type="text" inputmode="numeric" pattern="[0-9]*" name="bpm_high" placeholder="Optional" class="input" />
+        </div>
+        <div class="field">
+          <label class="field-label">Notes</label>
+          <input type="text" name="notes" placeholder="e.g., 10% incline walk" class="input" />
+        </div>
+      </div>
+
+      <div class="row">
+        <button type="submit" class="btn btn-accent btn-lg" style="flex:1;">Save Cardio Session</button>
+        <button type="button" @click="showForm = false" class="btn btn-ghost btn-lg">Cancel</button>
       </div>
     </form>
   </section>
 
   <!-- Summary Stats -->
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-    <div class="vp-stat-card p-4">
-      <div class="vp-stat-label">Sessions</div>
-      <div class="vp-stat-value text-2xl mt-1">{{ stats.count }}</div>
-    </div>
-    <div class="vp-stat-card p-4">
-      <div class="vp-stat-label">Total Distance</div>
-      <div class="vp-stat-value text-2xl text-[var(--vp-blue-bright)] mt-1">{{ stats.total_distance }} <span class="text-xs font-semibold text-[var(--vp-text-muted)]">km</span></div>
-    </div>
-    <div class="vp-stat-card p-4">
-      <div class="vp-stat-label">Total Time</div>
-      <div class="vp-stat-value text-2xl text-[var(--vp-green)] mt-1">{{ stats.total_time }}</div>
-    </div>
-    <div class="vp-stat-card p-4">
-      <div class="vp-stat-label">This Month</div>
-      <div class="vp-stat-value text-2xl mt-1">{{ stats.month_count }}</div>
-    </div>
-  </div>
+  <section class="grid-4">
+    {{ stat_card("Sessions", stats.count) }}
+    {{ stat_card("Total Distance", stats.total_distance, unit="km", tone="info") }}
+    {{ stat_card("Total Time", stats.total_time) }}
+    {{ stat_card("This Month", stats.month_count) }}
+  </section>
 
-  <!-- Activity Filter Pills -->
-  <div class="flex flex-wrap items-center gap-2">
-    <a href="/cardio" class="vp-pill !py-1.5 !px-3.5 {% if not selected_activity %}is-active{% endif %}">All</a>
-    {% for act in activities %}
-    <a href="/cardio?activity={{ act }}" class="vp-pill !py-1.5 !px-3.5 {% if selected_activity == act %}is-active{% endif %}">{{ act }}</a>
+  <!-- Activity Filter Pills (Only activities with logged sessions) -->
+  {% if logged_activities %}
+  <div class="row-wrap">
+    <a href="/cardio" class="pill {% if not selected_activity %}is-active{% endif %}">All</a>
+    {% for act in logged_activities %}
+    <a href="/cardio?activity={{ act }}" class="pill {% if selected_activity == act %}is-active{% endif %}">{{ act }}</a>
     {% endfor %}
   </div>
+  {% endif %}
 
   <!-- Charts -->
-  <div x-show="hasChartData" x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-6">
-    <section class="vp-card p-5">
-      <h2 class="vp-section-title mb-4">Distance (km) — Recent Sessions</h2>
-      <div class="h-52 relative"><canvas id="cardioDistanceCanvas"></canvas></div>
+  <div x-show="hasChartData" x-cloak class="grid-2">
+    <section class="card stack-sm">
+      <h2 class="eyebrow">Distance (km) — Recent</h2>
+      <div class="chart-box"><canvas id="cardioDistanceCanvas"></canvas></div>
     </section>
-    <section class="vp-card p-5">
-      <h2 class="vp-section-title mb-4">Duration (min) — Recent Sessions</h2>
-      <div class="h-52 relative"><canvas id="cardioDurationCanvas"></canvas></div>
+    <section class="card stack-sm">
+      <h2 class="eyebrow">Duration (min) — Recent</h2>
+      <div class="chart-box"><canvas id="cardioDurationCanvas"></canvas></div>
     </section>
   </div>
 
   <!-- Cardio History List -->
-  <section class="space-y-4">
-    <h2 class="text-lg font-bold text-[var(--vp-text)]">
+  <section class="stack-sm">
+    <h2 class="section-heading">
       {% if selected_activity %}{{ selected_activity }} Sessions{% else %}Recent Cardio Sessions{% endif %}
     </h2>
 
     {% if cardio_sessions %}
-      <div class="space-y-3">
+      <div class="stack-xs">
         {% for c in cardio_sessions %}
-        <div class="vp-card p-5" x-data="{ editing: false }">
-          <!-- View Row -->
-          <div x-show="!editing" class="space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="vp-badge vp-badge-blue">{{ c.activity_type }}</span>
-                  <span class="text-xs text-[var(--vp-text-muted)]">{{ c.date_label }} at {{ c.time_label }}</span>
-                  {% if c.workout_id %}
-                  <a href="/workouts/{{ c.workout_id }}" class="vp-badge vp-badge-green hover:opacity-85 transition">
-                    Post-Workout{% if c.workout_title %}: {{ c.workout_title }}{% endif %}
-                  </a>
-                  {% endif %}
-                </div>
-
-                <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1 mt-2.5">
-                  <div class="vp-num text-xl font-extrabold text-[var(--vp-text)]">
-                    {{ c.distance_km }} <span class="text-xs font-semibold text-[var(--vp-text-muted)]">km</span>
-                  </div>
-                  <div class="vp-num text-sm font-bold text-[var(--vp-blue-bright)]">
-                    {{ c.duration_minutes }} min
-                  </div>
-                  <div class="vp-num text-xs text-[var(--vp-text-secondary)]">
-                    Pace: <strong class="text-[var(--vp-text)]">{{ c.pace }}</strong>
-                  </div>
-                  {% if c.bpm_avg %}
-                  <div class="vp-num text-xs text-[var(--vp-text-muted)]">
-                    Avg BPM: <strong class="text-[var(--vp-text)]">{{ c.bpm_avg }}</strong>
-                  </div>
-                  {% endif %}
-                  {% if c.bpm_high %}
-                  <div class="vp-num text-xs text-[var(--vp-text-muted)]">
-                    Max BPM: <strong class="text-[var(--vp-text)]">{{ c.bpm_high }}</strong>
-                  </div>
-                  {% endif %}
-                </div>
-
-                {% if c.notes %}
-                <p class="text-xs text-[var(--vp-text-secondary)] italic mt-2">{{ c.notes }}</p>
+        <div class="card" x-data="{ editing: false }">
+          <div x-show="!editing" class="row-between-wrap">
+            <div class="stack-xs" style="gap:0.35rem;">
+              <div class="row-wrap" style="gap:0.45rem;">
+                <span class="badge badge-info">{{ c.activity_type }}</span>
+                <span class="text-xs text-muted num">{{ c.date_label }} &middot; {{ c.time_label }}</span>
+                {% if c.workout_id %}
+                <a href="/workouts/{{ c.workout_id }}" class="badge badge-light">
+                  Post-Workout{% if c.workout_title %}: {{ c.workout_title }}{% endif %}
+                </a>
                 {% endif %}
               </div>
 
-              <div class="flex items-center gap-2 self-start sm:self-center shrink-0">
-                <button type="button" @click="editing = true" class="vp-btn vp-btn-outline px-3 py-1.5 text-xs uppercase tracking-wider">
-                  Edit
-                </button>
-                <form action="/cardio/{{ c.id }}/delete" method="post" onsubmit="return confirm('Delete this cardio session?');">
-                  <button type="submit" class="vp-btn vp-btn-danger px-3 py-1.5 text-xs uppercase tracking-wider">
-                    Del
-                  </button>
-                </form>
+              <div class="row-wrap num" style="gap:1rem; align-items:baseline;">
+                <span style="font-size:1.2rem; font-weight:750;">{{ c.distance_km }} <span class="text-xs text-muted font-semibold">km</span></span>
+                <span class="text-sm font-semibold text-info">{{ c.duration_minutes }} min</span>
+                <span class="text-xs text-secondary">Pace <strong style="color:var(--text-primary);">{{ c.pace }}</strong></span>
+                {% if c.bpm_avg %}<span class="text-xs text-muted">Avg {{ c.bpm_avg }} BPM</span>{% endif %}
+                {% if c.bpm_high %}<span class="text-xs text-muted">Max {{ c.bpm_high }} BPM</span>{% endif %}
               </div>
+
+              {% if c.notes %}
+              <p class="text-xs text-secondary">{{ c.notes }}</p>
+              {% endif %}
+            </div>
+
+            <div class="row" style="gap:0.4rem;">
+              <button type="button" @click="editing = true" class="btn btn-ghost btn-sm">Edit</button>
+              <form action="/cardio/{{ c.id }}/delete" method="post" onsubmit="return confirm('Delete this cardio session?');">
+                <button type="submit" class="btn btn-danger btn-sm">Del</button>
+              </form>
             </div>
           </div>
 
-          <!-- Inline Edit Form -->
-          <form x-show="editing" x-cloak action="/cardio/{{ c.id }}/edit" method="post" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-              <div class="space-y-1">
-                <label class="vp-label">Activity *</label>
-                <select name="activity_type" required class="vp-select vp-input-compact">
+          <form x-show="editing" x-cloak action="/cardio/{{ c.id }}/edit" method="post" class="stack-sm">
+            <div class="grid-4">
+              <div class="field">
+                <label class="field-label">Activity</label>
+                <select name="activity_type" required class="select input-compact">
                   {% for act in activities %}
                   <option value="{{ act }}" {% if c.activity_type == act %}selected{% endif %}>{{ act }}</option>
                   {% endfor %}
                 </select>
               </div>
-              <div class="space-y-1">
-                <label class="vp-label">Date &amp; Time *</label>
-                <input type="datetime-local" name="started_at" value="{{ c.started_at_local }}" required class="vp-input vp-input-compact" />
+              <div class="field">
+                <label class="field-label">Date &amp; Time</label>
+                <input type="datetime-local" name="started_at" value="{{ c.started_at_local }}" required class="input input-compact" />
               </div>
-              <div class="space-y-1">
-                <label class="vp-label">Duration (Mins) *</label>
-                <input type="number" name="duration_minutes" min="1" value="{{ c.duration_minutes }}" required class="vp-input vp-input-compact" />
+              <div class="field">
+                <label class="field-label">Duration (min)</label>
+                <input type="text" inputmode="numeric" pattern="[0-9]*" name="duration_minutes" value="{{ c.duration_minutes }}" required class="input input-compact" />
               </div>
-              <div class="space-y-1">
-                <label class="vp-label">Distance (km) *</label>
-                <input type="number" step="0.01" min="0" name="distance_km" value="{{ c.distance_km }}" required class="vp-input vp-input-compact" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div class="space-y-1">
-                <label class="vp-label">Avg BPM</label>
-                <input type="number" name="bpm_avg" value="{{ c.bpm_avg if c.bpm_avg is not none else '' }}" placeholder="Optional" class="vp-input vp-input-compact" />
-              </div>
-              <div class="space-y-1">
-                <label class="vp-label">Max BPM</label>
-                <input type="number" name="bpm_high" value="{{ c.bpm_high if c.bpm_high is not none else '' }}" placeholder="Optional" class="vp-input vp-input-compact" />
-              </div>
-              <div class="space-y-1">
-                <label class="vp-label">Notes</label>
-                <input type="text" name="notes" value="{{ c.notes }}" placeholder="Optional" class="vp-input vp-input-compact" />
+              <div class="field">
+                <label class="field-label">Distance (km)</label>
+                <input type="text" inputmode="decimal" name="distance_km" value="{{ c.distance_km }}" required class="input input-compact" />
               </div>
             </div>
 
-            <div class="flex gap-2">
-              <button type="submit" class="vp-btn vp-btn-primary px-4 py-1.5 text-xs uppercase tracking-wider">Save</button>
-              <button type="button" @click="editing = false" class="vp-btn vp-btn-outline px-4 py-1.5 text-xs uppercase tracking-wider">Cancel</button>
+            <div class="grid-3">
+              <div class="field">
+                <label class="field-label">Avg BPM</label>
+                <input type="text" inputmode="numeric" pattern="[0-9]*" name="bpm_avg" value="{{ c.bpm_avg if c.bpm_avg is not none else '' }}" class="input input-compact" />
+              </div>
+              <div class="field">
+                <label class="field-label">Max BPM</label>
+                <input type="text" inputmode="numeric" pattern="[0-9]*" name="bpm_high" value="{{ c.bpm_high if c.bpm_high is not none else '' }}" class="input input-compact" />
+              </div>
+              <div class="field">
+                <label class="field-label">Notes</label>
+                <input type="text" name="notes" value="{{ c.notes }}" class="input input-compact" />
+              </div>
+            </div>
+
+            <div class="row" style="gap:0.5rem;">
+              <button type="submit" class="btn btn-primary btn-sm">Save</button>
+              <button type="button" @click="editing = false" class="btn btn-ghost btn-sm">Cancel</button>
             </div>
           </form>
         </div>
         {% endfor %}
       </div>
     {% else %}
-      <div class="vp-empty-state py-12 text-sm">
-        No cardio sessions logged yet. Click <strong>+ Log Cardio</strong> above to add your first treadmill, walk, or run!
-      </div>
+      {{ empty_state("No cardio sessions logged yet.") }}
     {% endif %}
   </section>
 
@@ -253,74 +215,5 @@
 
 <script>
   window.CARDIO_CHART = {{ chart_data_json | safe }};
-
-  function cardioHub() {
-    const chartData = window.CARDIO_CHART || { labels: [], distances: [], durations: [], activities: [] };
-    return {
-      showForm: {{ 'true' if not cardio_sessions else 'false' }},
-      newActivity: '{{ selected_activity or "Treadmill" }}',
-      hasChartData: chartData.labels.length > 0,
-
-      localNow() {
-        const d = new Date();
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-      },
-
-      init() {
-        if (!this.hasChartData) return;
-        this.$nextTick(() => {
-          const common = {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              x: { ticks: { color: '#8894A6' }, grid: { color: 'rgba(136, 148, 166, 0.1)' } },
-              y: { beginAtZero: true, ticks: { color: '#8894A6' }, grid: { color: 'rgba(136, 148, 166, 0.1)' } }
-            }
-          };
-
-          const distEl = document.getElementById('cardioDistanceCanvas');
-          if (distEl) {
-            new Chart(distEl, {
-              type: 'line',
-              data: {
-                labels: chartData.labels,
-                datasets: [{
-                  data: chartData.distances,
-                  borderColor: '#3B82F6',
-                  backgroundColor: 'rgba(59, 130, 246, 0.16)',
-                  pointBackgroundColor: '#60A5FA',
-                  pointBorderColor: '#090B0E',
-                  pointRadius: 3.5,
-                  tension: 0.25,
-                  fill: true
-                }]
-              },
-              options: common
-            });
-          }
-
-          const durEl = document.getElementById('cardioDurationCanvas');
-          if (durEl) {
-            new Chart(durEl, {
-              type: 'bar',
-              data: {
-                labels: chartData.labels,
-                datasets: [{
-                  data: chartData.durations,
-                  backgroundColor: 'rgba(0, 230, 118, 0.72)',
-                  borderColor: '#00E676',
-                  borderWidth: 1,
-                  borderRadius: 5
-                }]
-              },
-              options: common
-            });
-          }
-        });
-      }
-    };
-  }
 </script>
 {% endblock %}

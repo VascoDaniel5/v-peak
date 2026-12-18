@@ -1,36 +1,40 @@
 {% extends "base.html" %}
+{% from "macros.html" import stat_card, empty_state, set_type_badge %}
 {% block title %}{{ exercise.name }} — V-Peak{% endblock %}
+
+{% block head_scripts %}
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
+<script defer src="/static/js/charts.js"></script>
+<script defer src="/static/js/exercise_detail.js"></script>
+{% endblock %}
+
 {% block content %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
+<div class="stack-lg" x-data="{ editing: false }">
 
-<div class="space-y-8" x-data="{ editing: false }">
-
-  <!-- Header & Edit Toggle -->
-  <div class="vp-page-header flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+  <header class="page-header">
     <div>
-      <a href="/exercises" class="vp-back-link">&larr; Back to Library</a>
-      <h1 class="text-3xl font-extrabold tracking-tight mt-2 text-[var(--vp-text)]">{{ exercise.name }}</h1>
-      <div class="text-xs uppercase font-bold tracking-wider text-[var(--vp-text-muted)] flex flex-wrap gap-2 items-center mt-2">
-        <span><strong class="text-[var(--vp-text)]">Group:</strong> {{ exercise.muscle_group }}</span>
-        {% if exercise.complementary_muscles %}&bull; <span><strong class="text-[var(--vp-text)]">Muscles Trained:</strong> {{ exercise.complementary_muscles }}</span>{% endif %}
-        &bull; <span class="text-[var(--vp-blue-bright)]">{{ exercise.machine_type }}</span>
-        {% if exercise.machine_make %}&bull; <span>{{ exercise.machine_make }}</span>{% endif %}
-      </div>
+      <a href="/exercises" class="back-link">&larr; Exercise Library</a>
+      <h1 class="page-title">{{ exercise.name }}</h1>
+      <p class="page-subtitle">
+        {{ exercise.muscle_group }}
+        {% if exercise.complementary_muscles %} &middot; {{ exercise.complementary_muscles }}{% endif %}
+        &middot; <span class="text-accent font-semibold">{{ exercise.machine_type }}</span>
+        {% if exercise.machine_make %} ({{ exercise.machine_make }}){% endif %}
+      </p>
     </div>
 
-    <button type="button" @click="editing = !editing" class="vp-btn vp-btn-soft px-4 py-2 text-xs uppercase tracking-wider self-start">
+    <button type="button" @click="editing = !editing" class="btn btn-secondary btn-sm">
       <span x-text="editing ? 'Close Edit' : 'Edit Exercise'"></span>
     </button>
-  </div>
+  </header>
 
-  <!-- Variant Switcher Tabs (shown when 2+ variants share this name) -->
+  <!-- Variant Switcher -->
   {% if variants|length > 1 %}
-  <div class="space-y-2">
-    <div class="vp-section-title">Switch Saved Machine / Type</div>
-    <div class="flex flex-wrap gap-2">
+  <div class="stack-xs">
+    <span class="eyebrow">Machine / Variant</span>
+    <div class="row-wrap">
       {% for v in variants %}
-      <a href="/exercises/{{ v.id }}"
-         class="vp-pill {% if v.id == exercise.id %}is-active{% endif %}">
+      <a href="/exercises/{{ v.id }}" class="pill {% if v.id == exercise.id %}is-active{% endif %}">
         {{ v.machine_type }}{% if v.machine_make %} — {{ v.machine_make }}{% endif %}
       </a>
       {% endfor %}
@@ -38,175 +42,117 @@
   </div>
   {% endif %}
 
-  <!-- Inline Edit Exercise Form -->
-  <section x-show="editing" x-cloak class="vp-card p-6 border-[var(--vp-blue-border)]">
-    <h2 class="vp-section-title mb-4">Edit Exercise Parameters (Updates All Workout Logs)</h2>
-    <form action="/exercises/{{ exercise.id }}/edit" method="post" class="space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="space-y-1.5">
-          <label class="vp-label">Exercise Name *</label>
-          <input type="text" name="name" value="{{ exercise.name }}" required class="vp-input" />
+  <!-- Inline Edit Form -->
+  <section x-show="editing" x-cloak class="card card-accent stack-md">
+    <span class="eyebrow text-accent">Edit Exercise Parameters</span>
+    <form action="/exercises/{{ exercise.id }}/edit" method="post" class="stack-sm">
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label">Exercise Name *</label>
+          <input type="text" name="name" value="{{ exercise.name }}" required class="input" />
         </div>
-        <div class="space-y-1.5">
-          <label class="vp-label">Muscle Group *</label>
-          <select name="muscle_group" required class="vp-select">
+        <div class="field">
+          <label class="field-label">Muscle Group *</label>
+          <select name="muscle_group" required class="select">
             {% for mg in muscle_groups %}
             <option value="{{ mg }}" {% if exercise.muscle_group == mg %}selected{% endif %}>{{ mg }}</option>
             {% endfor %}
           </select>
         </div>
-        <div class="space-y-1.5">
-          <label class="vp-label">Muscles Trained</label>
-          <input type="text" name="complementary_muscles" value="{{ exercise.complementary_muscles or '' }}" placeholder="e.g. Upper Chest, Tricep" class="vp-input" />
+        <div class="field">
+          <label class="field-label">Muscles Trained</label>
+          <input type="text" name="complementary_muscles" value="{{ exercise.complementary_muscles or '' }}" placeholder="e.g., Upper Chest, Tricep" class="input" />
         </div>
-        <div class="space-y-1.5">
-          <label class="vp-label">Machine Type</label>
-          <select name="machine_type" class="vp-select">
-            {% for mtype in ['Discs', 'Bricks', 'Bodyweight', 'Free Weight', 'Cable'] %}
+        <div class="field">
+          <label class="field-label">Machine Type</label>
+          <select name="machine_type" class="select">
+            {% for mtype in machine_types %}
             <option value="{{ mtype }}" {% if exercise.machine_type == mtype %}selected{% endif %}>{{ mtype }}</option>
             {% endfor %}
           </select>
         </div>
-        <div class="space-y-1.5 sm:col-span-2">
-          <label class="vp-label">Machine Make / Brand</label>
-          <input type="text" name="machine_make" value="{{ exercise.machine_make or '' }}" placeholder="e.g. Life Fitness, TechnoGym" class="vp-input" />
-        </div>
       </div>
 
-      <div class="flex gap-3 pt-2">
-        <button type="submit" class="vp-btn vp-btn-primary px-6 py-2.5 text-sm">Save Changes</button>
-        <button type="button" @click="editing = false" class="vp-btn vp-btn-outline px-5 py-2.5 text-sm">Cancel</button>
+      <div class="field">
+        <label class="field-label">Machine Make / Brand</label>
+        <input type="text" name="machine_make" value="{{ exercise.machine_make or '' }}" placeholder="e.g., Life Fitness, TechnoGym" class="input" />
+      </div>
+
+      <div class="row" style="margin-top:0.25rem;">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <button type="button" @click="editing = false" class="btn btn-ghost">Cancel</button>
       </div>
     </form>
   </section>
 
   <!-- Summary Stat Cards -->
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-    <div class="vp-stat-card p-4">
-      <div class="vp-stat-label">All-Time Est. 1RM</div>
-      <div class="vp-stat-value text-2xl text-[var(--vp-green)] mt-1">{{ stats.best_1rm if stats.best_1rm else '—' }}</div>
-    </div>
-    <div class="vp-stat-card p-4">
-      <div class="vp-stat-label">Heaviest Weight</div>
-      <div class="vp-stat-value text-2xl text-[var(--vp-blue-bright)] mt-1">{{ stats.heaviest_weight if stats.heaviest_weight else '—' }}</div>
-    </div>
-    <div class="vp-stat-card p-4">
-      <div class="vp-stat-label">Total Volume</div>
-      <div class="vp-stat-value text-2xl mt-1">{{ stats.total_volume if stats.total_volume else '—' }}</div>
-    </div>
-    <div class="vp-stat-card p-4">
-      <div class="vp-stat-label">Sessions Logged</div>
-      <div class="vp-stat-value text-2xl mt-1">{{ stats.total_sessions }}</div>
-    </div>
-  </div>
+  <section class="grid-4">
+    {{ stat_card("Best Est. 1RM", stats.best_1rm if stats.best_1rm else '—') }}
+    {{ stat_card("Heaviest", stats.heaviest_weight if stats.heaviest_weight else '—') }}
+    {{ stat_card("Total Volume", stats.total_volume if stats.total_volume else '—') }}
+    {{ stat_card("Sessions", stats.total_sessions) }}
+  </section>
 
   <!-- Progress Charts -->
-  <div x-data="{
-      hasData: false,
-      async init() {
-        const res = await fetch('/api/progress/{{ exercise.id }}');
-        const data = await res.json();
-        this.hasData = data.labels.length > 0;
-        if (!this.hasData) return;
-
-        const common = {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: '#8894A6' }, grid: { color: 'rgba(136, 148, 166, 0.1)' } },
-            y: { ticks: { color: '#8894A6' }, grid: { color: 'rgba(136, 148, 166, 0.1)' } }
-          }
-        };
-
-        new Chart(document.getElementById('exOneRmCanvas'), {
-          type: 'line',
-          data: {
-            labels: data.labels,
-            datasets: [{
-              data: data.est_1rms,
-              borderColor: '#00E676',
-              backgroundColor: 'rgba(0, 230, 118, 0.14)',
-              pointBackgroundColor: '#00E676',
-              pointBorderColor: '#090B0E',
-              pointRadius: 3.5,
-              tension: 0.25,
-              fill: true
-            }]
-          },
-          options: common
-        });
-
-        new Chart(document.getElementById('exVolumeCanvas'), {
-          type: 'bar',
-          data: {
-            labels: data.labels,
-            datasets: [{
-              data: data.volumes,
-              backgroundColor: 'rgba(59, 130, 246, 0.78)',
-              borderColor: '#60A5FA',
-              borderWidth: 1,
-              borderRadius: 5
-            }]
-          },
-          options: common
-        });
-      }
-    }" x-show="hasData" x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-6">
-    <section class="vp-card p-5">
-      <h2 class="vp-section-title mb-4">Est. 1RM Over Time</h2>
-      <div class="h-56"><canvas id="exOneRmCanvas"></canvas></div>
+  <div x-data="exerciseCharts({{ exercise.id }})" x-init="init()" x-show="hasData" x-cloak class="grid-2">
+    <section class="card stack-sm">
+      <h2 class="eyebrow">Est. 1RM Over Time</h2>
+      <div class="chart-box"><canvas id="exOneRmCanvas"></canvas></div>
     </section>
-    <section class="vp-card p-5">
-      <h2 class="vp-section-title mb-4">Working Volume Over Time</h2>
-      <div class="h-56"><canvas id="exVolumeCanvas"></canvas></div>
+    <section class="card stack-sm">
+      <h2 class="eyebrow">Working Volume Over Time</h2>
+      <div class="chart-box"><canvas id="exVolumeCanvas"></canvas></div>
     </section>
   </div>
 
   <!-- Session History -->
-  <section class="space-y-4">
-    <h2 class="text-lg font-bold text-[var(--vp-text)]">Session History</h2>
+  <section class="stack-sm">
+    <h2 class="section-heading">Session History</h2>
     {% if stats.history %}
       {% for item in stats.history %}
-      <div class="vp-card p-5 space-y-3">
-        <div class="flex items-center justify-between border-b border-[var(--vp-border)] pb-3">
+      <div class="card stack-sm">
+        <div class="row-between" style="padding-bottom:0.75rem; border-bottom:1px solid var(--border);">
           <div>
-            <a href="/workouts/{{ item.workout.id }}" class="font-bold text-[var(--vp-text)] hover:text-[var(--vp-blue-bright)] transition">{{ item.workout.title }}</a>
-            <p class="text-xs text-[var(--vp-text-muted)] mt-0.5">{{ item.workout.started_at.strftime("%b %d, %Y") }} &bull; {{ item.workout.location }}</p>
+            <a href="/workouts/{{ item.workout.id }}" class="font-semibold">{{ item.workout.title }}</a>
+            <p class="text-xs text-muted num" style="margin-top:0.15rem;">
+              {{ item.workout.started_at | local_dt("%b %d, %Y") }} &middot; {{ item.workout.location }}
+            </p>
           </div>
           <div class="text-right">
-            <div class="vp-stat-label">Working Vol</div>
-            <div class="vp-num text-sm font-bold text-[var(--vp-blue-bright)]">{{ item.session_volume }}</div>
+            <div class="eyebrow">Working Vol</div>
+            <div class="font-bold num text-accent">{{ item.session_volume }}</div>
           </div>
         </div>
 
         {% if item.sets %}
-        <div class="overflow-x-auto">
-          <table class="vp-table text-xs">
+        <div class="table-wrap">
+          <table class="data-table">
             <thead>
-              <tr><th class="py-1.5 pr-3">Set</th><th class="py-1.5 px-3">Type</th><th class="py-1.5 px-3">Weight</th><th class="py-1.5 px-3">Reps</th><th class="py-1.5 pl-3">Est 1RM</th></tr>
+              <tr>
+                <th>Set</th>
+                <th>Type</th>
+                <th>Weight</th>
+                <th>Reps</th>
+                <th class="text-right">Est 1RM</th>
+              </tr>
             </thead>
             <tbody>
               {% for s in item.sets %}
               <tr>
-                <td class="py-2 pr-3 font-mono vp-num text-[var(--vp-text-muted)]">{{ s.set_number }}</td>
-                <td class="py-2 px-3">
-                  <span class="vp-badge {% if s.set_type in ['Failure', 'Cluster'] %}vp-badge-blue{% else %}vp-badge-muted{% endif %} !text-[10px] !py-0.5 !px-1.5">
-                    {{ s.set_type }}
-                  </span>
-                </td>
-                <td class="py-2 px-3 font-bold vp-num text-[var(--vp-text)]">{{ s.weight }}</td>
-                <td class="py-2 px-3 vp-num text-[var(--vp-text)]">
+                <td class="mono text-xs text-muted">{{ s.set_number }}</td>
+                <td>{{ set_type_badge(s.set_type) }}</td>
+                <td class="font-bold num">{{ s.weight }}</td>
+                <td class="num">
                   {% if s.set_type == 'Cluster' %}
-                    {{ s.cluster_reps.replace(',', ' - ') }} <span class="text-[var(--vp-text-muted)]">({{ s.reps }})</span>
+                    {{ s.cluster_reps.replace(',', ' - ') }} <span class="text-xs text-muted">({{ s.reps }})</span>
                   {% else %}
                     {{ s.reps }}
                   {% endif %}
                 </td>
-                <td class="py-2 pl-3 vp-num text-[var(--vp-text-secondary)]">
+                <td class="text-right num text-secondary">
                   {% if s.set_type in ['Failure', 'Cluster'] %}
                     {{ estimate_1rm(s.weight, (s.cluster_reps.split(',')|map('int')|max) if s.set_type == 'Cluster' else s.reps) }}
-                    {% if s.is_pr %}<span class="ml-1 vp-badge vp-badge-pr !text-[9px] !py-0.5 !px-1.5">PR</span>{% endif %}
+                    {% if s.is_pr %}<span class="badge badge-pr" style="margin-left:0.35rem;">&#9733; PR</span>{% endif %}
                   {% else %}
                     —
                   {% endif %}
@@ -217,14 +163,12 @@
           </table>
         </div>
         {% else %}
-        <p class="text-xs text-[var(--vp-text-muted)] italic">No sets logged in this session.</p>
+        <p class="text-xs text-muted">No sets logged in this session.</p>
         {% endif %}
       </div>
       {% endfor %}
     {% else %}
-      <div class="vp-empty-state py-10 text-sm">
-        No workouts logged for this variant yet.
-      </div>
+      {{ empty_state("No workouts logged for this variant yet.") }}
     {% endif %}
   </section>
 
