@@ -1,118 +1,80 @@
 {% extends "base.html" %}
-{% block title %}Exercise Library — V-Peak{% endblock %}
-{% block content %}
-<div class="space-y-8">
+{% from "macros.html" import empty_state %}
+{% block title %}Exercises — V-Peak{% endblock %}
 
-  <div class="vp-page-header flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+{% block content %}
+<div class="stack-lg">
+
+  <header class="page-header">
     <div>
-      <h1 class="text-3xl font-extrabold tracking-tight text-[var(--vp-text)]">Exercise Library</h1>
-      <p class="text-sm text-[var(--vp-text-muted)] mt-1.5">
+      <div class="eyebrow">Library</div>
+      <h1 class="page-title" style="margin-top:0.2rem;">Exercises</h1>
+      <p class="page-subtitle num">
         {{ exercise_groups|length }} exercise{% if exercise_groups|length != 1 %}s{% endif %}
-        <span class="text-[var(--vp-text-dim)]">({{ total_variants }} total saved variants)</span>
+        <span class="text-muted">({{ total_variants }} saved variants)</span>
       </p>
     </div>
-  </div>
+  </header>
 
-  <form action="/exercises" method="get" class="vp-card p-5 flex flex-col sm:flex-row gap-3">
-    <input type="text" name="search" value="{{ search }}" placeholder="Search by name..." class="vp-input flex-1" />
+  <!-- Filter Bar -->
+  <form action="/exercises" method="get" class="card filter-bar">
+    <input type="text" name="search" value="{{ search }}" placeholder="Search exercises..." class="input filter-grow" />
 
-    <select name="muscle" class="vp-select sm:w-48">
+    <select name="muscle" class="select filter-select">
       <option value="">All Muscle Groups</option>
       {% for m in all_muscles %}
       <option value="{{ m }}" {% if selected_muscle == m %}selected{% endif %}>{{ m }}</option>
       {% endfor %}
     </select>
 
-    <select name="sort" class="vp-select sm:w-40">
+    <select name="sort" class="select filter-select">
       <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
       <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest First</option>
     </select>
 
-    <button type="submit" class="vp-btn vp-btn-primary px-5 py-2.5 text-sm shrink-0">Filter</button>
-    <a href="/exercises" class="vp-btn vp-btn-outline px-5 py-2.5 text-sm text-center shrink-0">Reset</a>
+    <div class="row" style="gap:0.4rem;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="/exercises" class="btn btn-ghost">Reset</a>
+    </div>
   </form>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+  <!-- Touch-Friendly Exercise Cards (Visible Stats, No Hover-Only Tooltips) -->
+  {% if exercise_groups %}
+  <div class="exercise-grid">
     {% for g in exercise_groups %}
-    <div class="relative group">
-      <a href="/exercises/{{ g.primary.id }}" class="vp-card-interactive block p-5 h-full">
-        <div class="flex items-start justify-between gap-2">
-          <h3 class="text-lg font-bold text-[var(--vp-text)] group-hover:text-[var(--vp-blue-bright)] transition truncate" title="{{ g.name }}">{{ g.name }}</h3>
-          {% if g.variants|length > 1 %}
-          <span class="vp-badge vp-badge-blue shrink-0">
-            {{ g.variants|length }} Types
-          </span>
-          {% endif %}
-        </div>
-
-        <div class="mt-3 space-y-1.5 text-xs">
-          <div class="flex justify-between border-b border-[var(--vp-border)] pb-1.5">
-            <span class="text-[var(--vp-text-muted)] font-bold uppercase text-[10px] tracking-wider">Group</span>
-            <span class="text-[var(--vp-text)] font-medium">{{ g.muscle_group }}</span>
-          </div>
-          <div class="flex justify-between border-b border-[var(--vp-border)] pb-1.5">
-            <span class="text-[var(--vp-text-muted)] font-bold uppercase text-[10px] tracking-wider">Machine</span>
-            <span class="text-[var(--vp-text-secondary)] truncate max-w-[140px]">{{ g.machine_types|join(', ') }}</span>
-          </div>
-          <div class="flex justify-between pt-0.5">
-            <span class="text-[var(--vp-text-muted)] font-bold uppercase text-[10px] tracking-wider">Added</span>
-            <span class="text-[var(--vp-text-dim)]">{{ g.latest_created.strftime("%b %d, %Y") }}</span>
-          </div>
-        </div>
-      </a>
-
-      <!-- Mouse Hover Info Popup (CSS-driven) -->
-      <div class="vp-tooltip-card">
-        <div class="font-bold text-[var(--vp-text)] text-sm mb-2.5 truncate">{{ g.name }}</div>
-        <div class="grid grid-cols-2 gap-2 mb-3">
-          <div class="bg-[var(--vp-bg)] border border-[var(--vp-border)] rounded-lg p-2">
-            <div class="vp-stat-label !text-[9px]">Best 1RM</div>
-            <div class="vp-num text-sm font-bold text-[var(--vp-green)] mt-0.5">{{ g.best_1rm if g.best_1rm else '—' }}</div>
-          </div>
-          <div class="bg-[var(--vp-bg)] border border-[var(--vp-border)] rounded-lg p-2">
-            <div class="vp-stat-label !text-[9px]">Heaviest</div>
-            <div class="vp-num text-sm font-bold text-[var(--vp-blue-bright)] mt-0.5">{{ g.heaviest_weight if g.heaviest_weight else '—' }}</div>
-          </div>
-        </div>
-        <div class="space-y-1 text-[11px] text-[var(--vp-text-muted)]">
-          <div class="flex justify-between">
-            <span>Sessions Logged</span>
-            <span class="vp-num text-[var(--vp-text)] font-semibold">{{ g.total_sessions }}</span>
-          </div>
-          <div class="flex justify-between">
-            <span>Working Sets</span>
-            <span class="vp-num text-[var(--vp-text)] font-semibold">{{ g.total_working_sets }}</span>
-          </div>
-          {% if g.complementary_muscles %}
-          <div class="flex justify-between gap-2">
-            <span>Muscles Trained</span>
-            <span class="text-[var(--vp-text)] truncate">{{ g.complementary_muscles }}</span>
-          </div>
-          {% endif %}
+    <a href="/exercises/{{ g.primary.id }}" class="card-interactive">
+      <div class="row-between" style="align-items:flex-start;">
+        <div style="min-width:0;">
+          <h2 class="section-heading truncate" title="{{ g.name }}">{{ g.name }}</h2>
+          <p class="text-xs text-muted" style="margin-top:0.2rem;">
+            {{ g.muscle_group }} &middot; {{ g.machine_types|join(', ') }}
+          </p>
         </div>
         {% if g.variants|length > 1 %}
-        <div class="mt-2.5 pt-2 border-t border-[var(--vp-border)]">
-          <div class="vp-stat-label !text-[9px] mb-1">Saved Variants</div>
-          <div class="flex flex-wrap gap-1">
-            {% for v in g.variants %}
-            <span class="vp-badge vp-badge-muted !text-[10px] !py-0.5 !px-1.5">
-              {{ v.machine_type }}{% if v.machine_make %} ({{ v.machine_make }}){% endif %}
-            </span>
-            {% endfor %}
-          </div>
-        </div>
+        <span class="badge badge-accent num">{{ g.variants|length }} types</span>
         {% endif %}
-        <div class="mt-2.5 text-[10px] text-[var(--vp-blue-bright)] text-center font-medium">Click for full stats &amp; edit &rarr;</div>
       </div>
-    </div>
-    {% endfor %}
 
-    {% if not exercise_groups %}
-    <div class="vp-empty-state sm:col-span-2 md:col-span-3 py-12 text-sm">
-      No exercises match your search filters.
-    </div>
-    {% endif %}
+      <div class="exercise-card-stats">
+        <div>
+          <div class="exercise-mini-stat-label">Best 1RM</div>
+          <div class="exercise-mini-stat-val text-success">{{ g.best_1rm if g.best_1rm else '—' }}</div>
+        </div>
+        <div>
+          <div class="exercise-mini-stat-label">Heaviest</div>
+          <div class="exercise-mini-stat-val">{{ g.heaviest_weight if g.heaviest_weight else '—' }}</div>
+        </div>
+        <div>
+          <div class="exercise-mini-stat-label">Sessions</div>
+          <div class="exercise-mini-stat-val text-secondary">{{ g.total_sessions }}</div>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
   </div>
+  {% else %}
+    {{ empty_state("No exercises match your search filters.") }}
+  {% endif %}
 
 </div>
 {% endblock %}

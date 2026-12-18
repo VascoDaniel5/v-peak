@@ -1,123 +1,124 @@
 {% extends "base.html" %}
 {% block title %}Progress — V-Peak{% endblock %}
-{% block content %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
 
-<div class="space-y-8" x-data="divisionProgress()" x-init="init()">
-  <div class="vp-page-header">
-    <h1 class="text-3xl font-extrabold tracking-tight text-[var(--vp-text)]">Training Division Progress</h1>
-    <p class="text-sm text-[var(--vp-text-muted)] mt-1">
-      Track session volume, duration, and exercise progression grouped by workout name (Push, Pull, Legs, Upper, etc.).
-    </p>
-  </div>
+{% block head_scripts %}
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
+<script defer src="/static/js/charts.js"></script>
+<script defer src="/static/js/progress.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="stack-lg" x-data="divisionProgress()" x-init="init()">
+
+  <header class="page-header">
+    <div>
+      <div class="eyebrow">Analytics</div>
+      <h1 class="page-title" style="margin-top:0.2rem;">Division Progress</h1>
+      <p class="page-subtitle">Session volume, working sets, and 1RM progression grouped by workout split.</p>
+    </div>
+  </header>
 
   <template x-if="divisions.length > 0">
-    <div class="space-y-8">
+    <div class="stack-lg">
       <!-- Division Selector Pills -->
-      <div class="flex flex-wrap gap-2">
+      <div class="row-wrap">
         <template x-for="div in divisions" :key="div.title">
-          <button type="button"
-            @click="loadDivision(div.title)"
-            class="vp-pill"
-            :class="selectedTitle === div.title ? 'is-active' : ''">
+          <button type="button" @click="loadDivision(div.title)" class="pill"
+                  :class="selectedTitle === div.title ? 'is-active' : ''">
             <span x-text="div.title"></span>
-            <span class="vp-num text-[10px] px-1.5 py-0.5 rounded"
-                  :class="selectedTitle === div.title ? 'bg-black/25 text-white' : 'bg-[var(--vp-bg-subtle)] text-[var(--vp-text-secondary)]'"
-                  x-text="div.count"></span>
+            <span class="pill-count" x-text="div.count"></span>
           </button>
         </template>
       </div>
 
-      <!-- Summary Cards -->
-      <div x-show="data" x-cloak class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="vp-stat-card p-4">
-          <div class="vp-stat-label">Sessions</div>
-          <div class="vp-stat-value text-2xl mt-1" x-text="data?.summary.total_sessions"></div>
+      <!-- Summary Stat Cards -->
+      <section x-show="data" x-cloak class="grid-4">
+        <div class="stat-card">
+          <div class="eyebrow">Sessions</div>
+          <div class="stat-value" x-text="data?.summary.total_sessions"></div>
         </div>
-        <div class="vp-stat-card p-4">
-          <div class="vp-stat-label">Avg Volume</div>
-          <div class="vp-stat-value text-2xl text-[var(--vp-blue-bright)] mt-1" x-text="data?.summary.avg_volume || '—'"></div>
+        <div class="stat-card">
+          <div class="eyebrow">Avg Volume</div>
+          <div class="stat-value text-accent" x-text="data?.summary.avg_volume || '—'"></div>
         </div>
-        <div class="vp-stat-card p-4">
-          <div class="vp-stat-label">Best Volume</div>
-          <div class="vp-stat-value text-2xl text-[var(--vp-green)] mt-1" x-text="data?.summary.best_volume || '—'"></div>
+        <div class="stat-card">
+          <div class="eyebrow">Best Volume</div>
+          <div class="stat-value text-success" x-text="data?.summary.best_volume || '—'"></div>
         </div>
-        <div class="vp-stat-card p-4">
-          <div class="vp-stat-label">Avg Duration</div>
-          <div class="vp-stat-value text-2xl mt-1" x-text="data?.summary.avg_duration ? (data.summary.avg_duration + ' min') : '—'"></div>
+        <div class="stat-card">
+          <div class="eyebrow">Avg Duration</div>
+          <div class="stat-value" x-text="data?.summary.avg_duration ? (data.summary.avg_duration + ' min') : '—'"></div>
         </div>
-      </div>
+      </section>
 
-      <!-- Split-Level Charts (Mean 1RM Progress first, then Volume & Sets side by side) -->
-      <div x-show="data && data.labels.length > 0" x-cloak class="space-y-6">
-        <section class="vp-card p-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
-              <h2 class="vp-section-title">Mean 1RM Progress vs. Previous Session (%)</h2>
-              <p class="text-[11px] text-[var(--vp-text-dim)] mt-0.5">Average estimated 1RM variation across repeated exercises (green = positive, red = negative).</p>
-            </div>
+      <!-- Charts -->
+      <div x-show="data && data.labels.length > 0" x-cloak class="stack-md">
+        <section class="card stack-sm">
+          <div>
+            <h2 class="eyebrow">Mean 1RM Progress vs. Previous Session (%)</h2>
+            <p class="text-xs text-muted" style="margin-top:0.2rem;">Average estimated 1RM variation across repeated exercises.</p>
           </div>
-          <div class="h-56 relative"><canvas id="divMean1rmCanvas"></canvas></div>
+          <div class="chart-box chart-box-tall"><canvas id="divMean1rmCanvas"></canvas></div>
         </section>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <section class="vp-card p-5">
-            <h2 class="vp-section-title mb-4">Total Working Volume per Session</h2>
-            <div class="h-56 relative"><canvas id="divVolumeCanvas"></canvas></div>
+        <div class="grid-2">
+          <section class="card stack-sm">
+            <h2 class="eyebrow">Working Volume per Session</h2>
+            <div class="chart-box"><canvas id="divVolumeCanvas"></canvas></div>
           </section>
-          <section class="vp-card p-5">
-            <h2 class="vp-section-title mb-4">Working Sets per Session</h2>
-            <div class="h-56 relative"><canvas id="divSetsCanvas"></canvas></div>
+          <section class="card stack-sm">
+            <h2 class="eyebrow">Working Sets per Session</h2>
+            <div class="chart-box"><canvas id="divSetsCanvas"></canvas></div>
           </section>
         </div>
       </div>
 
-      <!-- Exercise Progression Inside This Division -->
-      <section x-show="data && data.exercises.length > 0" x-cloak class="vp-card p-5 space-y-4">
+      <!-- Exercise Breakdown Table -->
+      <section x-show="data && data.exercises.length > 0" x-cloak class="card stack-md">
         <div>
-          <h2 class="text-lg font-bold text-[var(--vp-text)]">Exercise Progress in <span class="text-[var(--vp-blue-bright)]" x-text="selectedTitle"></span></h2>
-          <p class="text-xs text-[var(--vp-text-muted)] mt-0.5">Click any exercise to open its full chart and history.</p>
+          <h2 class="section-heading">Exercises in <span class="text-accent" x-text="selectedTitle"></span></h2>
+          <p class="text-xs text-muted" style="margin-top:0.2rem;">Tap any exercise to inspect its full chart and log history.</p>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="vp-table vp-table-hover text-sm">
+        <div class="table-wrap">
+          <table class="data-table is-hoverable">
             <thead>
               <tr>
-                <th class="py-2.5 pr-3">Exercise</th>
-                <th class="py-2.5 px-3">Group</th>
-                <th class="py-2.5 px-3">Sessions</th>
-                <th class="py-2.5 px-3">First &rarr; Latest 1RM</th>
-                <th class="py-2.5 px-3">Best 1RM</th>
-                <th class="py-2.5 pl-3 text-right">Heaviest</th>
+                <th>Exercise</th>
+                <th>Group</th>
+                <th>Sessions</th>
+                <th>First &rarr; Latest 1RM</th>
+                <th>Best 1RM</th>
+                <th class="text-right">Heaviest</th>
               </tr>
             </thead>
             <tbody>
               <template x-for="ex in data.exercises" :key="ex.id">
                 <tr>
-                  <td class="py-3 pr-3">
-                    <a :href="'/exercises/' + ex.id" class="font-bold text-[var(--vp-text)] hover:text-[var(--vp-blue-bright)] transition" x-text="ex.name"></a>
-                    <div class="text-[10px] text-[var(--vp-text-muted)]" x-text="ex.machine_type + (ex.machine_make ? ' • ' + ex.machine_make : '')"></div>
+                  <td>
+                    <a :href="'/exercises/' + ex.id" class="font-semibold" x-text="ex.name"></a>
+                    <div class="text-xs text-muted" x-text="ex.machine_type + (ex.machine_make ? ' · ' + ex.machine_make : '')"></div>
                   </td>
-                  <td class="py-3 px-3 text-xs text-[var(--vp-text-muted)]" x-text="ex.muscle_group"></td>
-                  <td class="py-3 px-3 text-xs vp-num text-[var(--vp-text)]" x-text="ex.sessions"></td>
-                  <td class="py-3 px-3 text-xs vp-num">
+                  <td class="text-xs text-secondary" x-text="ex.muscle_group"></td>
+                  <td class="text-xs num" x-text="ex.sessions"></td>
+                  <td class="text-xs num">
                     <template x-if="ex.first_1rm > 0">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-[var(--vp-text-muted)]" x-text="ex.first_1rm"></span>
-                        <span class="text-[var(--vp-text-dim)]">&rarr;</span>
-                        <span class="font-bold text-[var(--vp-text)]" x-text="ex.latest_1rm"></span>
+                      <div class="row-wrap" style="gap:0.35rem;">
+                        <span class="text-muted" x-text="ex.first_1rm"></span>
+                        <span class="text-muted">&rarr;</span>
+                        <span class="font-bold" x-text="ex.latest_1rm"></span>
                         <span x-show="ex.delta_1rm !== 0"
-                              class="vp-badge !py-0.5 !px-1.5"
-                              :class="ex.delta_1rm > 0 ? 'vp-badge-green' : 'vp-badge-danger'"
+                              class="badge"
+                              :class="ex.delta_1rm > 0 ? 'badge-success' : 'badge-danger'"
                               x-text="(ex.delta_1rm > 0 ? '+' : '') + ex.delta_1rm"></span>
                       </div>
                     </template>
                     <template x-if="ex.first_1rm === 0">
-                      <span class="text-[var(--vp-text-dim)]">—</span>
+                      <span class="text-muted">—</span>
                     </template>
                   </td>
-                  <td class="py-3 px-3 font-bold vp-num text-[var(--vp-green)]" x-text="ex.best_1rm || '—'"></td>
-                  <td class="py-3 pl-3 text-right vp-num text-[var(--vp-text)]" x-text="ex.heaviest_weight || '—'"></td>
+                  <td class="font-bold num text-success" x-text="ex.best_1rm || '—'"></td>
+                  <td class="text-right num" x-text="ex.heaviest_weight || '—'"></td>
                 </tr>
               </template>
             </tbody>
@@ -125,201 +126,37 @@
         </div>
       </section>
 
-      <!-- Sessions in This Division -->
-      <section x-show="data && data.sessions.length > 0" x-cloak class="space-y-3">
-        <h2 class="text-lg font-bold text-[var(--vp-text)]">Logged <span x-text="selectedTitle"></span> Sessions</h2>
-        <template x-for="s in data.sessions" :key="s.id">
-          <a :href="'/workouts/' + s.id" class="vp-card-interactive block p-4 group">
-            <div class="flex items-center justify-between gap-4">
-              <div>
-                <div class="font-bold text-[var(--vp-text)] group-hover:text-[var(--vp-blue-bright)] transition" x-text="s.date_label"></div>
-                <div class="text-xs text-[var(--vp-text-muted)] mt-0.5" x-text="s.location + ' • ' + s.duration_minutes + ' min • ' + s.exercise_count + ' exercises'"></div>
+      <!-- Sessions List -->
+      <section x-show="data && data.sessions.length > 0" x-cloak class="stack-sm">
+        <h2 class="section-heading">Logged <span x-text="selectedTitle"></span> Sessions</h2>
+        <div class="stack-xs">
+          <template x-for="s in data.sessions" :key="s.id">
+            <a :href="'/workouts/' + s.id" class="card-interactive">
+              <div class="row-between">
+                <div class="stack-xs" style="gap:0.2rem;">
+                  <span class="font-semibold num" x-text="s.date_label"></span>
+                  <span class="text-xs text-secondary num"
+                        x-text="s.location + ' · ' + s.duration_minutes + ' min · ' + s.exercise_count + ' ex'"></span>
+                </div>
+                <div class="text-right">
+                  <div class="eyebrow">Volume</div>
+                  <div class="font-bold num text-accent" x-text="s.volume"></div>
+                </div>
               </div>
-              <div class="text-right shrink-0">
-                <div class="vp-stat-label">Volume</div>
-                <div class="vp-num text-sm font-bold text-[var(--vp-blue-bright)]" x-text="s.volume"></div>
-              </div>
-            </div>
-          </a>
-        </template>
+            </a>
+          </template>
+        </div>
       </section>
     </div>
   </template>
 
   <template x-if="divisions.length === 0">
-    <div class="vp-empty-state py-12 text-sm">
-      No workouts logged yet. Log a few sessions to see your division progress here.
-    </div>
+    <div class="empty-state">No workouts logged yet. Log a few sessions to see your division progress here.</div>
   </template>
+
 </div>
 
 <script>
   window.PROGRESS_DIVISIONS = {{ divisions | tojson }};
-
-  function divisionProgress() {
-    const divisions = window.PROGRESS_DIVISIONS || [];
-
-    // Keep Chart.js instances outside Alpine's reactive proxy
-    let mean1rmChart = null;
-    let volChart = null;
-    let setsChart = null;
-
-    // Restore previously selected division from URL (?division=...) if present
-    const params = new URLSearchParams(window.location.search);
-    const savedParam = params.get('division');
-    const matched = savedParam
-      ? divisions.find(d => d.title.toLowerCase() === savedParam.toLowerCase())
-      : null;
-
-    return {
-      divisions,
-      selectedTitle: matched ? matched.title : (divisions.length > 0 ? divisions[0].title : ''),
-      data: null,
-
-      init() {
-        if (this.selectedTitle) {
-          this.loadDivision(this.selectedTitle);
-        }
-      },
-
-      async loadDivision(title) {
-        this.selectedTitle = title;
-
-        const url = new URL(window.location.href);
-        url.searchParams.set('division', title);
-        window.history.replaceState(null, '', url.toString());
-
-        const res = await fetch('/api/progress/division?title=' + encodeURIComponent(title));
-        if (!res.ok) return;
-        this.data = await res.json();
-
-        this.$nextTick(() => {
-          requestAnimationFrame(() => this.renderCharts());
-        });
-      },
-
-      renderCharts() {
-        if (!this.data || this.data.labels.length === 0) return;
-
-        const meanCanvas = document.getElementById('divMean1rmCanvas');
-        const volCanvas = document.getElementById('divVolumeCanvas');
-        const setsCanvas = document.getElementById('divSetsCanvas');
-        if (!meanCanvas || !volCanvas || !setsCanvas) return;
-
-        if (mean1rmChart) { mean1rmChart.destroy(); mean1rmChart = null; }
-        if (volChart) { volChart.destroy(); volChart = null; }
-        if (setsChart) { setsChart.destroy(); setsChart = null; }
-
-        const existingMean = Chart.getChart(meanCanvas);
-        if (existingMean) existingMean.destroy();
-        const existingVol = Chart.getChart(volCanvas);
-        if (existingVol) existingVol.destroy();
-        const existingSets = Chart.getChart(setsCanvas);
-        if (existingSets) existingSets.destroy();
-
-        const deltas = this.data.mean_1rm_deltas || [];
-        const rawDeltas = this.data.mean_1rm_raw_deltas || [];
-        const comparedCounts = this.data.mean_1rm_compared_counts || [];
-
-        const barBgColors = deltas.map(v =>
-          v > 0 ? 'rgba(0, 230, 118, 0.78)' : (v < 0 ? 'rgba(239, 68, 68, 0.78)' : 'rgba(136, 148, 166, 0.4)')
-        );
-        const barBorderColors = deltas.map(v =>
-          v > 0 ? '#00E676' : (v < 0 ? '#F87171' : '#8894A6')
-        );
-
-        mean1rmChart = new Chart(meanCanvas, {
-          type: 'bar',
-          data: {
-            labels: this.data.labels,
-            datasets: [{
-              data: deltas,
-              backgroundColor: barBgColors,
-              borderColor: barBorderColors,
-              borderWidth: 1,
-              borderRadius: 5
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: (ctx) => {
-                    const idx = ctx.dataIndex;
-                    const count = comparedCounts[idx] || 0;
-                    if (count === 0) return 'Baseline session (no previous 1RM to compare)';
-                    const pct = deltas[idx];
-                    const raw = rawDeltas[idx];
-                    const pctSign = pct > 0 ? '+' : '';
-                    const rawSign = raw > 0 ? '+' : '';
-                    return ` ${pctSign}${pct}% (avg ${rawSign}${raw} across ${count} ${count === 1 ? 'exercise' : 'exercises'})`;
-                  }
-                }
-              }
-            },
-            scales: {
-              x: { ticks: { color: '#8894A6' }, grid: { color: 'rgba(136, 148, 166, 0.1)' } },
-              y: {
-                ticks: {
-                  color: '#8894A6',
-                  callback: (val) => (val > 0 ? '+' : '') + val + '%'
-                },
-                grid: {
-                  color: (ctx) => ctx.tick.value === 0 ? 'rgba(243, 245, 248, 0.35)' : 'rgba(136, 148, 166, 0.1)',
-                  lineWidth: (ctx) => ctx.tick.value === 0 ? 1.5 : 1
-                }
-              }
-            }
-          }
-        });
-
-        const common = {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: '#8894A6' }, grid: { color: 'rgba(136, 148, 166, 0.1)' } },
-            y: { beginAtZero: true, ticks: { color: '#8894A6' }, grid: { color: 'rgba(136, 148, 166, 0.1)' } }
-          }
-        };
-
-        volChart = new Chart(volCanvas, {
-          type: 'line',
-          data: {
-            labels: this.data.labels,
-            datasets: [{
-              data: this.data.volumes,
-              borderColor: '#3B82F6',
-              backgroundColor: 'rgba(59, 130, 246, 0.16)',
-              pointBackgroundColor: '#60A5FA',
-              pointBorderColor: '#090B0E',
-              pointRadius: 3.5,
-              tension: 0.25,
-              fill: true
-            }]
-          },
-          options: common
-        });
-
-        setsChart = new Chart(setsCanvas, {
-          type: 'bar',
-          data: {
-            labels: this.data.labels,
-            datasets: [{
-              data: this.data.working_sets,
-              backgroundColor: 'rgba(0, 230, 118, 0.72)',
-              borderColor: '#00E676',
-              borderWidth: 1,
-              borderRadius: 5
-            }]
-          },
-          options: common
-        });
-      }
-    };
-  }
 </script>
 {% endblock %}

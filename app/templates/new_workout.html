@@ -1,100 +1,101 @@
 {% extends "base.html" %}
 {% block title %}New Workout — V-Peak{% endblock %}
+{% block container_class %}page-container-narrow{% endblock %}
+
 {% block content %}
-<div class="max-w-xl mx-auto space-y-8" x-data="{ mode: 'live' }">
-  <div class="vp-page-header">
-    <a href="/" class="vp-back-link">&larr; Back to Dashboard</a>
-    <h1 class="text-3xl font-extrabold tracking-tight mt-2 text-[var(--vp-text)]">New Workout</h1>
-  </div>
+<div class="stack-lg" x-data="{ mode: 'live' }">
+  <header class="page-header">
+    <div>
+      <a href="/" class="back-link">&larr; Overview</a>
+      <h1 class="page-title">New Workout</h1>
+    </div>
+  </header>
 
   <!-- Mode Switcher -->
-  <div class="grid grid-cols-2 gap-2 p-1.5 vp-card">
-    <button type="button" @click="mode = 'live'"
-      class="py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition cursor-pointer"
-      :class="mode === 'live' ? 'bg-[var(--vp-green)] text-[#06120b] shadow-sm' : 'text-[var(--vp-text-muted)] hover:text-[var(--vp-text)]'">
+  <div class="segmented" role="tablist">
+    <button type="button" role="tab" @click="mode = 'live'"
+            class="segmented-btn" :class="mode === 'live' ? 'is-active' : ''">
       Start Live Session
     </button>
-    <button type="button" @click="mode = 'past'"
-      class="py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition cursor-pointer"
-      :class="mode === 'past' ? 'bg-[var(--vp-blue)] text-white shadow-sm' : 'text-[var(--vp-text-muted)] hover:text-[var(--vp-text)]'">
+    <button type="button" role="tab" @click="mode = 'past'"
+            class="segmented-btn" :class="mode === 'past' ? 'is-active' : ''">
       Log Past Workout
     </button>
   </div>
 
-  <!-- Live Workout Form (Quick Start) -->
-  <form x-show="mode === 'live'" action="/workouts" method="post" class="vp-card p-6 space-y-5">
+  <!-- Live Workout Form -->
+  <form x-show="mode === 'live'" action="/workouts" method="post" class="card stack-md">
     <input type="hidden" name="mode" value="live" />
-    <p class="text-xs text-[var(--vp-text-muted)] leading-relaxed">
-      Start logging sets right now at the gym. When you finish, you'll add your final duration, BPM, bodyweight, and notes.
+    <p class="text-sm text-secondary">
+      Start logging sets now. When you finish, you can enter your final duration, BPM, bodyweight, and notes.
     </p>
 
-    <div class="space-y-1.5">
-      <label class="vp-label">Workout Title *</label>
-      <input type="text" name="title" placeholder="e.g., Push Day" required class="vp-input" />
+    <div class="field">
+      <label class="field-label" for="live-title">Workout Title *</label>
+      <input id="live-title" type="text" name="title" placeholder="e.g., Push Day" required class="input" enterkeyhint="next" />
     </div>
 
-    <div class="space-y-1.5">
-      <label class="vp-label">Location / Gym *</label>
-      <input type="text" name="location" placeholder="e.g., Fitness Hut" required class="vp-input" />
+    <div class="field">
+      <label class="field-label" for="live-location">Location / Gym *</label>
+      <input id="live-location" type="text" name="location" placeholder="e.g., Fitness Hut" required class="input" enterkeyhint="done" />
     </div>
 
-    <div class="pt-2">
-      <button type="submit" class="vp-btn vp-btn-green w-full py-3 text-sm">
-        Start Live Workout
-      </button>
-    </div>
+    <button type="submit" class="btn btn-accent btn-lg btn-block">
+      Start Live Workout
+    </button>
   </form>
 
-  <!-- Past Workout Form (Full Details Upfront) -->
-  <form x-show="mode === 'past'" x-cloak action="/workouts" method="post" class="vp-card p-6 space-y-5">
+  <!-- Past Workout Form -->
+  <form x-show="mode === 'past'" x-cloak action="/workouts" method="post" class="card stack-md">
     <input type="hidden" name="mode" value="past" />
 
-    <div class="space-y-1.5">
-      <label class="vp-label">Workout Title *</label>
-      <input type="text" name="title" placeholder="e.g., Push Day" required class="vp-input" />
+    <div class="field">
+      <label class="field-label" for="past-title">Workout Title *</label>
+      <input id="past-title" type="text" name="title" placeholder="e.g., Push Day" required class="input" />
     </div>
 
-    <div class="space-y-1.5">
-      <label class="vp-label">Location / Gym *</label>
-      <input type="text" name="location" placeholder="e.g., Fitness Hut" required class="vp-input" />
+    <div class="field">
+      <label class="field-label" for="past-location">Location / Gym *</label>
+      <input id="past-location" type="text" name="location" placeholder="e.g., Fitness Hut" required class="input" />
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div class="space-y-1.5">
-        <label class="vp-label">Date & Time *</label>
-        <input type="datetime-local" name="started_at" required x-data x-init="$el.value = new Date().toISOString().slice(0, 16)" class="vp-input" />
+    <div class="grid-2">
+      <div class="field">
+        <label class="field-label" for="past-date">Date &amp; Time *</label>
+        <input id="past-date" type="datetime-local" name="started_at" required
+               x-data x-init="$el.value = window.vpLocalNow()" class="input" />
       </div>
-      <div class="space-y-1.5">
-        <label class="vp-label">Duration (Mins) *</label>
-        <input type="number" name="duration_minutes" placeholder="60" required class="vp-input" />
-      </div>
-    </div>
-
-    <div class="grid grid-cols-3 gap-4 pt-4 border-t border-[var(--vp-border)] mt-2">
-      <div class="space-y-1.5">
-        <label class="vp-label">Bodyweight</label>
-        <input type="number" step="0.1" name="bodyweight" placeholder="kg/lbs" class="vp-input" />
-      </div>
-      <div class="space-y-1.5">
-        <label class="vp-label">Avg BPM</label>
-        <input type="number" name="bpm_avg" placeholder="Med" class="vp-input" />
-      </div>
-      <div class="space-y-1.5">
-        <label class="vp-label">High BPM</label>
-        <input type="number" name="bpm_high" placeholder="Max" class="vp-input" />
+      <div class="field">
+        <label class="field-label" for="past-duration">Duration (Mins) *</label>
+        <input id="past-duration" type="text" inputmode="numeric" pattern="[0-9]*" name="duration_minutes" placeholder="60" required class="input" />
       </div>
     </div>
 
-    <div class="space-y-1.5">
-      <label class="vp-label">General Notes</label>
-      <textarea name="notes" rows="2" placeholder="How did you feel?" class="vp-textarea"></textarea>
+    <hr class="divider" />
+
+    <div class="grid-3">
+      <div class="field">
+        <label class="field-label" for="past-bw">Bodyweight</label>
+        <input id="past-bw" type="text" inputmode="decimal" name="bodyweight" placeholder="kg" class="input" />
+      </div>
+      <div class="field">
+        <label class="field-label" for="past-avg">Avg BPM</label>
+        <input id="past-avg" type="text" inputmode="numeric" pattern="[0-9]*" name="bpm_avg" placeholder="Avg" class="input" />
+      </div>
+      <div class="field">
+        <label class="field-label" for="past-max">High BPM</label>
+        <input id="past-max" type="text" inputmode="numeric" pattern="[0-9]*" name="bpm_high" placeholder="Max" class="input" />
+      </div>
     </div>
 
-    <div class="pt-2">
-      <button type="submit" class="vp-btn vp-btn-primary w-full py-3 text-sm">
-        Create Past Workout
-      </button>
+    <div class="field">
+      <label class="field-label" for="past-notes">Notes</label>
+      <textarea id="past-notes" name="notes" rows="2" placeholder="How did the session feel?" class="textarea"></textarea>
     </div>
+
+    <button type="submit" class="btn btn-primary btn-lg btn-block">
+      Create Past Workout
+    </button>
   </form>
 </div>
 {% endblock %}
