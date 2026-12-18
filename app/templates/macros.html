@@ -1,0 +1,20 @@
+{# Reusable UI Macros for V-Peak #}
+
+{% macro stat_card(label, value, unit='', tone='') %}
+<div class="stat-card">
+  <div class="eyebrow">{{ label }}</div>
+  <div class="stat-value {% if tone %}text-{{ tone }}{% endif %}">
+    {{ value }}{% if unit %}<span class="stat-unit">{{ unit }}</span>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro empty_state(message) %}
+<div class="empty-state">{{ message }}</div>
+{% endmacro %}
+
+{% macro set_type_badge(set_type) %}
+<span class="badge {% if set_type in ['Failure', 'Cluster'] %}badge-accent{% else %}badge-muted{% endif %}">
+  {{ set_type }}
+</span>
+{% endmacro %}
