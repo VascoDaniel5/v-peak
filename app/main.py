@@ -8,7 +8,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.auth import auth_guard_middleware
 from app.config import HTTPS_ONLY, IS_PRODUCTION, SECRET_KEY
 from app.database import create_db_and_tables
-from app.routers import auth, cardio, dashboard, exercises, exports, progress, workouts
+from app.routers import auth, cardio, dashboard, exercises, exports, offline, progress, workouts
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -47,3 +47,4 @@ app.include_router(exercises.router)
 app.include_router(cardio.router)
 app.include_router(progress.router)
 app.include_router(exports.router)
+app.include_router(offline.router)
