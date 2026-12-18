@@ -160,12 +160,12 @@
 }
 
 .btn-accent {
-  background-color: var(--accent);
-  color: #ffffff;
+  background-color: var(--cta-bg);
+  color: var(--cta-text);
 }
 
 .btn-accent:hover {
-  background-color: var(--accent-hover);
+  background-color: var(--cta-hover);
 }
 
 .btn-success {

@@ -29,24 +29,24 @@
   --cta-hover: #ffffff;
   --cta-text: #0c0d0f;
 
-  /* Signature Accent: Signal Ember */
-  --accent: #e85d2a;
-  --accent-hover: #f26c3b;
-  --accent-soft: rgba(232, 93, 42, 0.13);
-  --accent-border: rgba(232, 93, 42, 0.42);
+  /* Signature Neutral Accent: Platinum / Zinc */
+  --accent: #e4e4e7;
+  --accent-hover: #ffffff;
+  --accent-soft: rgba(228, 228, 231, 0.1);
+  --accent-border: rgba(228, 228, 231, 0.28);
 
-  /* Semantic: Mineral Sage (PRs, Lift, Positive Delta, Live) */
+  /* Semantic: Mineral Green (Positive Stats, Deltas, Live) */
   --success: #22c55e;
   --success-hover: #34d36e;
   --success-soft: rgba(34, 197, 94, 0.12);
   --success-border: rgba(34, 197, 94, 0.36);
 
-  /* Semantic: Steel Cyan (Cardio) */
-  --info: #38bdf8;
-  --info-soft: rgba(56, 189, 248, 0.12);
-  --info-border: rgba(56, 189, 248, 0.36);
+  /* Secondary Neutral: Cool Slate (Cardio distinction without clashing blue) */
+  --info: #a1a8b3;
+  --info-soft: rgba(161, 168, 179, 0.12);
+  --info-border: rgba(161, 168, 179, 0.32);
 
-  /* Semantic: Danger */
+  /* Semantic: Signal Red (Negative Stats, Deltas, Destructive) */
   --danger: #ef4444;
   --danger-soft: rgba(239, 68, 68, 0.12);
   --danger-border: rgba(239, 68, 68, 0.4);
@@ -104,19 +104,19 @@
   --cta-hover: #26292e;
   --cta-text: #ffffff;
 
-  --accent: #d94e1f;
-  --accent-hover: #bf4217;
-  --accent-soft: rgba(217, 78, 31, 0.1);
-  --accent-border: rgba(217, 78, 31, 0.35);
+  --accent: #27272a;
+  --accent-hover: #09090b;
+  --accent-soft: rgba(39, 39, 42, 0.08);
+  --accent-border: rgba(39, 39, 42, 0.24);
 
   --success: #16a34a;
   --success-hover: #15803d;
   --success-soft: rgba(22, 163, 74, 0.1);
   --success-border: rgba(22, 163, 74, 0.32);
 
-  --info: #0284c7;
-  --info-soft: rgba(2, 132, 199, 0.1);
-  --info-border: rgba(2, 132, 199, 0.32);
+  --info: #52525b;
+  --info-soft: rgba(82, 82, 91, 0.1);
+  --info-border: rgba(82, 82, 91, 0.28);
 
   --danger: #dc2626;
   --danger-soft: rgba(220, 38, 38, 0.09);

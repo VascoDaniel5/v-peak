@@ -42,8 +42,8 @@
   width: 28px;
   height: 28px;
   border-radius: 7px;
-  background-color: var(--accent);
-  color: #ffffff;
+  background-color: var(--cta-bg);
+  color: var(--cta-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
