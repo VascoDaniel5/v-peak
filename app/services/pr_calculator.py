@@ -1,14 +1,9 @@
-from datetime import datetime, timezone
+from typing import Optional
+
 from sqlmodel import Session, func, select
 
-from app.config import LOCAL_TZ
-from app.models import Exercise, Workout, WorkoutExercise, WorkoutSet
-
-
-def _to_local(dt: datetime) -> datetime:
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(LOCAL_TZ)
+from app.models import Workout, WorkoutExercise, WorkoutSet
+from app.utils import to_local_dt
 
 
 def estimate_1rm(weight: float, reps: int) -> float:
@@ -28,20 +23,70 @@ def _set_effective_1rm(s: WorkoutSet) -> float:
     return 0.0
 
 
-def is_new_pr(session: Session, exercise_id: int, weight: float, reps: int) -> bool:
+def is_new_pr(
+    session: Session,
+    exercise_id: int,
+    weight: float,
+    reps: int,
+    exclude_set_id: Optional[int] = None,
+) -> bool:
     candidate = estimate_1rm(weight, reps)
     if candidate <= 0:
         return False
 
-    existing_sets = session.exec(
+    stmt = (
         select(WorkoutSet)
         .join(WorkoutExercise, WorkoutSet.workout_exercise_id == WorkoutExercise.id)
         .where(WorkoutExercise.exercise_id == exercise_id)
         .where(WorkoutSet.set_type.in_(["Failure", "Cluster"]))
-    ).all()
+    )
+    if exclude_set_id is not None:
+        stmt = stmt.where(WorkoutSet.id != exclude_set_id)
 
+    existing_sets = session.exec(stmt).all()
     best = max((_set_effective_1rm(s) for s in existing_sets), default=0.0)
     return candidate > best
+
+
+def get_batch_exercise_stats(session: Session, exercise_ids: list[int]) -> dict[int, dict]:
+    """Compute summary stats for many exercises in 2 queries instead of N+1."""
+    stats_map: dict[int, dict] = {
+        eid: {
+            "total_sessions": 0,
+            "total_working_sets": 0,
+            "best_1rm": 0.0,
+            "heaviest_weight": 0.0,
+        }
+        for eid in exercise_ids
+    }
+    if not exercise_ids:
+        return stats_map
+
+    session_counts = session.exec(
+        select(WorkoutExercise.exercise_id, func.count(WorkoutExercise.id))
+        .where(WorkoutExercise.exercise_id.in_(exercise_ids))
+        .group_by(WorkoutExercise.exercise_id)
+    ).all()
+    for eid, count in session_counts:
+        stats_map[eid]["total_sessions"] = count
+
+    working_rows = session.exec(
+        select(WorkoutExercise.exercise_id, WorkoutSet)
+        .join(WorkoutSet, WorkoutSet.workout_exercise_id == WorkoutExercise.id)
+        .where(WorkoutExercise.exercise_id.in_(exercise_ids))
+        .where(WorkoutSet.set_type.in_(["Failure", "Cluster"]))
+    ).all()
+
+    for eid, s in working_rows:
+        entry = stats_map[eid]
+        entry["total_working_sets"] += 1
+        est = _set_effective_1rm(s)
+        if est > entry["best_1rm"]:
+            entry["best_1rm"] = round(est, 1)
+        if s.weight > entry["heaviest_weight"]:
+            entry["heaviest_weight"] = round(s.weight, 1)
+
+    return stats_map
 
 
 def get_exercise_progress(session: Session, exercise_id: int) -> dict:
@@ -64,7 +109,7 @@ def get_exercise_progress(session: Session, exercise_id: int) -> dict:
         best_1rm = max((_set_effective_1rm(s) for s in working_sets), default=0.0)
         session_vol = round(sum(s.weight * s.reps for s in working_sets), 1)
 
-        labels.append(_to_local(workout.started_at).strftime("%b %d"))
+        labels.append(to_local_dt(workout.started_at).strftime("%b %d"))
         est_1rms.append(best_1rm)
         volumes.append(session_vol)
 
@@ -144,13 +189,15 @@ def get_workout_division_progress(session: Session, title: str) -> dict:
     durations = []
 
     for w in workouts:
-        local_dt = _to_local(w.started_at)
+        local_dt = to_local_dt(w.started_at)
         session_volume = 0.0
         session_working_sets = 0
         session_ex_1rms: dict[int, float] = {}
 
         for we in w.exercises:
             ex = we.exercise
+            if not ex:
+                continue
             working_sets = [s for s in we.sets if s.set_type in ("Failure", "Cluster")]
             session_working_sets += len(working_sets)
             session_volume += sum(s.weight * s.reps for s in working_sets)
@@ -188,7 +235,6 @@ def get_workout_division_progress(session: Session, title: str) -> dict:
             if ex_session_heaviest > et["heaviest_weight"]:
                 et["heaviest_weight"] = ex_session_heaviest
 
-        # Compare each exercise's best 1RM in this session against its previous session in this division
         pct_deltas = []
         raw_deltas = []
         for ex_id, curr_1rm in session_ex_1rms.items():
@@ -256,4 +302,3 @@ def get_workout_division_progress(session: Session, title: str) -> dict:
         "exercises": exercises_out,
         "sessions": sessions_list,
     }
-    
