@@ -130,7 +130,7 @@
                 <span class="badge badge-info">{{ c.activity_type }}</span>
                 <span class="text-xs text-muted num">{{ c.date_label }} &middot; {{ c.time_label }}</span>
                 {% if c.workout_id %}
-                <a href="/workouts/{{ c.workout_id }}" class="badge badge-success">
+                <a href="/workouts/{{ c.workout_id }}" class="badge badge-light">
                   Post-Workout{% if c.workout_title %}: {{ c.workout_title }}{% endif %}
                 </a>
                 {% endif %}

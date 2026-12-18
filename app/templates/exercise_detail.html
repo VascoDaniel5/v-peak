@@ -87,9 +87,9 @@
 
   <!-- Summary Stat Cards -->
   <section class="grid-4">
-    {{ stat_card("Best Est. 1RM", stats.best_1rm if stats.best_1rm else '—', tone="success") }}
+    {{ stat_card("Best Est. 1RM", stats.best_1rm if stats.best_1rm else '—') }}
     {{ stat_card("Heaviest", stats.heaviest_weight if stats.heaviest_weight else '—') }}
-    {{ stat_card("Total Volume", stats.total_volume if stats.total_volume else '—', tone="accent") }}
+    {{ stat_card("Total Volume", stats.total_volume if stats.total_volume else '—') }}
     {{ stat_card("Sessions", stats.total_sessions) }}
   </section>
 

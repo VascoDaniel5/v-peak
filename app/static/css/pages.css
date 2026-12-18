@@ -54,18 +54,18 @@
 }
 
 .day-cell.has-workout {
-  background-color: var(--success-soft);
-  border-color: var(--success-border);
+  background-color: var(--cal-workout-bg);
+  border-color: var(--cal-workout-border);
 }
 
 .day-cell.has-cardio {
-  background-color: var(--info-soft);
-  border-color: var(--info-border);
+  background-color: var(--cal-cardio-bg);
+  border-color: var(--cal-cardio-border);
 }
 
 .day-cell.has-both {
-  background-color: var(--accent-soft);
-  border-color: var(--accent-border);
+  background-color: var(--cal-both-bg);
+  border-color: var(--cal-both-border);
 }
 
 .day-cell.is-today {

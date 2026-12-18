@@ -10,7 +10,7 @@ window.exerciseCharts = function exerciseCharts(exerciseId) {
     renderCharts() {
       if (!this.chartData || !this.hasData) return;
       window.vpCharts.line('exOneRmCanvas', this.chartData.labels, this.chartData.est_1rms, {
-        tone: 'success',
+        tone: 'accent',
         beginAtZero: false,
       });
       window.vpCharts.bar('exVolumeCanvas', this.chartData.labels, this.chartData.volumes, {

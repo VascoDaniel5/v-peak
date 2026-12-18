@@ -56,6 +56,18 @@
   --pr-soft: rgba(245, 158, 11, 0.15);
   --pr-border: rgba(245, 158, 11, 0.45);
 
+  /* Calendar Tonal Steps (Cardio = grey, Workout = lighter grey, Both = whiter) */
+  --cal-cardio-bg: rgba(113, 118, 128, 0.18);
+  --cal-cardio-border: rgba(113, 118, 128, 0.36);
+  --dot-cardio: #7c8391;
+
+  --cal-workout-bg: rgba(186, 192, 202, 0.2);
+  --cal-workout-border: rgba(186, 192, 202, 0.44);
+  --dot-workout: #cfd5df;
+
+  --cal-both-bg: rgba(243, 244, 246, 0.3);
+  --cal-both-border: rgba(243, 244, 246, 0.72);
+
   /* Chart Grid */
   --chart-grid: rgba(161, 168, 179, 0.12);
   --chart-zero: rgba(243, 244, 246, 0.32);
@@ -130,6 +142,17 @@
   --pr-text: #b45309;
   --pr-soft: rgba(217, 119, 6, 0.12);
   --pr-border: rgba(217, 119, 6, 0.4);
+
+  --cal-cardio-bg: rgba(113, 118, 128, 0.12);
+  --cal-cardio-border: rgba(113, 118, 128, 0.32);
+  --dot-cardio: #717680;
+
+  --cal-workout-bg: rgba(63, 67, 74, 0.16);
+  --cal-workout-border: rgba(63, 67, 74, 0.4);
+  --dot-workout: #3f434a;
+
+  --cal-both-bg: rgba(20, 21, 23, 0.2);
+  --cal-both-border: rgba(20, 21, 23, 0.6);
 
   --chart-grid: rgba(74, 81, 93, 0.12);
   --chart-zero: rgba(20, 21, 23, 0.35);

@@ -53,7 +53,7 @@ window.divisionProgress = function divisionProgress() {
         beginAtZero: true,
       });
       window.vpCharts.bar('divSetsCanvas', this.data.labels, this.data.working_sets || [], {
-        tone: 'success',
+        tone: 'accent',
       });
     },
   };

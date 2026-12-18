@@ -43,7 +43,7 @@
         </div>
         <div class="stat-card">
           <div class="eyebrow">Best Volume</div>
-          <div class="stat-value text-success" x-text="data?.summary.best_volume || '—'"></div>
+          <div class="stat-value" x-text="data?.summary.best_volume || '—'"></div>
         </div>
         <div class="stat-card">
           <div class="eyebrow">Avg Duration</div>
@@ -117,7 +117,7 @@
                       <span class="text-muted">—</span>
                     </template>
                   </td>
-                  <td class="font-bold num text-success" x-text="ex.best_1rm || '—'"></td>
+                  <td class="font-bold num" x-text="ex.best_1rm || '—'"></td>
                   <td class="text-right num" x-text="ex.heaviest_weight || '—'"></td>
                 </tr>
               </template>
