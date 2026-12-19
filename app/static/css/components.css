@@ -168,6 +168,16 @@
   background-color: var(--cta-hover);
 }
 
+.btn-light {
+  background-color: var(--btn-light-bg);
+  border-color: var(--btn-light-border);
+  color: var(--btn-light-text);
+}
+
+.btn-light:hover {
+  background-color: var(--btn-light-hover);
+}
+
 .btn-success {
   background-color: var(--success);
   color: #06130a;

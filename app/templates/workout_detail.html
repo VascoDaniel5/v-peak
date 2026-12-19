@@ -53,7 +53,7 @@
       <button type="button" x-show="!editMode" @click="editMode = true" class="btn btn-primary btn-sm">
         Edit Workout
       </button>
-      <button type="button" x-show="editMode" x-cloak @click="showFinishModal = true" class="btn btn-success btn-sm">
+      <button type="button" x-show="editMode" x-cloak @click="showFinishModal = true" class="btn btn-light btn-sm">
         {% if workout.is_completed %}Session Details{% else %}Finish Workout{% endif %}
       </button>
       <button type="button" @click="showCardioModal = true" class="btn btn-secondary btn-sm">
@@ -343,7 +343,7 @@
   <div x-show="editMode" x-cloak class="row-between-wrap" style="padding-top:1rem; border-top:1px solid var(--border);">
     <button type="button" @click="$dispatch('collapse-all')" class="btn btn-ghost">Collapse All</button>
     {% if not workout.is_completed %}
-      <button type="button" @click="showFinishModal = true" class="btn btn-success btn-lg">Finish Workout</button>
+      <button type="button" @click="showFinishModal = true" class="btn btn-light btn-lg">Finish Workout</button>
     {% else %}
       <a href="/" class="btn btn-primary btn-lg">Done &amp; Return</a>
     {% endif %}
@@ -386,7 +386,7 @@
         </div>
 
         <div class="row" style="margin-top:0.5rem;">
-          <button type="submit" class="btn btn-success btn-lg" style="flex:1;">
+          <button type="submit" class="btn btn-light btn-lg" style="flex:1;">
             {% if workout.is_completed %}Save Details{% else %}Complete &amp; Save{% endif %}
           </button>
           <button type="button" @click="showFinishModal = false" class="btn btn-ghost btn-lg">Cancel</button>
