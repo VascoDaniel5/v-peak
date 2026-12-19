@@ -29,6 +29,12 @@
   --cta-hover: #ffffff;
   --cta-text: #0c0d0f;
 
+  /* Light Grey Action Button */
+  --btn-light-bg: #cfd4dc;
+  --btn-light-hover: #dfe3e9;
+  --btn-light-border: #cfd4dc;
+  --btn-light-text: #0c0d0f;
+
   /* Signature Neutral Accent: Platinum / Zinc */
   --accent: #e4e4e7;
   --accent-hover: #ffffff;
@@ -120,6 +126,11 @@
   --cta-bg: #141517;
   --cta-hover: #26292e;
   --cta-text: #ffffff;
+
+  --btn-light-bg: #e4e5e8;
+  --btn-light-hover: #d5d7dc;
+  --btn-light-border: #c9ccd2;
+  --btn-light-text: #141517;
 
   --accent: #27272a;
   --accent-hover: #09090b;

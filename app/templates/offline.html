@@ -90,7 +90,7 @@
             <span class="text-xs text-secondary num" x-text="(draft?.location || '') + ' · ' + (draft?.exercises?.length || 0) + ' exercises'"></span>
           </div>
           <div class="row" style="gap:0.4rem;">
-            <button type="button" @click="openFinish()" class="btn btn-success btn-sm">Finish &amp; Save</button>
+            <button type="button" @click="openFinish()" class="btn btn-light btn-sm">Finish &amp; Save</button>
             <button type="button" @click="discardDraft()" class="btn btn-danger btn-sm">Discard</button>
           </div>
         </div>
@@ -310,7 +310,7 @@
             <textarea x-model="finishForm.notes" rows="2" class="textarea"></textarea>
           </div>
           <div class="row" style="margin-top:0.5rem;">
-            <button type="submit" class="btn btn-success btn-lg" style="flex:1;">Save Locally</button>
+            <button type="submit" class="btn btn-light btn-lg" style="flex:1;">Save Locally</button>
             <button type="button" @click="showFinishModal = false" class="btn btn-ghost btn-lg">Cancel</button>
           </div>
         </form>
