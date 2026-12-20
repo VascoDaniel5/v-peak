@@ -26,6 +26,11 @@ window.cardioHub = function cardioHub(defaultShowForm, defaultActivity) {
     },
 
     init() {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('new')) {
+        url.searchParams.delete('new');
+        window.history.replaceState(null, '', url.toString());
+      }
       if (!this.hasChartData) return;
       this.$nextTick(() => requestAnimationFrame(() => this.renderCharts()));
       window.addEventListener('vp:theme-change', () => this.renderCharts());
