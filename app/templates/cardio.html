@@ -9,7 +9,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="stack-lg" x-data="cardioHub({{ 'true' if not cardio_sessions else 'false' }}, '{{ selected_activity or 'Treadmill' }}')" x-init="init()">
+<div class="stack-lg" x-data="cardioHub({{ 'true' if (open_form or not cardio_sessions) else 'false' }}, '{{ selected_activity or 'Treadmill' }}')" x-init="init()">
 
   <header class="page-header">
     <div>

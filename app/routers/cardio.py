@@ -28,6 +28,7 @@ router = APIRouter()
 def cardio_page(
     request: Request,
     activity: Optional[str] = None,
+    new: bool = False,
     session: Session = Depends(get_session),
 ):
     stmt = select(CardioSession).order_by(CardioSession.started_at.desc())
@@ -82,6 +83,7 @@ def cardio_page(
             "activities": all_activities,
             "logged_activities": logged_activities,
             "selected_activity": activity or "",
+            "open_form": new,
             "stats": {
                 "count": len(filtered),
                 "total_distance": total_distance,
