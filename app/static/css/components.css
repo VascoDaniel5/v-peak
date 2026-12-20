@@ -237,6 +237,7 @@
 .input,
 .select,
 .textarea {
+  display: block;
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -249,6 +250,16 @@
   font-size: 16px;
   line-height: 1.35;
   transition: border-color var(--ease-fast), background-color var(--ease-fast);
+}
+
+input[type="datetime-local"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  text-align: left;
 }
 
 .textarea {
