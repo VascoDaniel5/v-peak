@@ -47,11 +47,12 @@
         </div>
       </div>
 
-      <div class="grid-3">
-        <div class="field">
-          <label class="field-label">Date &amp; Time *</label>
-          <input type="datetime-local" name="started_at" required :value="localNow()" class="input" />
-        </div>
+      <div class="field">
+        <label class="field-label">Date &amp; Time *</label>
+        <input type="datetime-local" name="started_at" required :value="localNow()" class="input" />
+      </div>
+
+      <div class="grid-2">
         <div class="field">
           <label class="field-label">Duration (Mins) *</label>
           <input type="text" inputmode="numeric" pattern="[0-9]*" name="duration_minutes" placeholder="25" required class="input" />
@@ -64,7 +65,7 @@
 
       <hr class="divider" />
 
-      <div class="grid-3">
+      <div class="grid-2">
         <div class="field">
           <label class="field-label">Avg BPM</label>
           <input type="text" inputmode="numeric" pattern="[0-9]*" name="bpm_avg" placeholder="Optional" class="input" />
@@ -73,10 +74,11 @@
           <label class="field-label">Max BPM</label>
           <input type="text" inputmode="numeric" pattern="[0-9]*" name="bpm_high" placeholder="Optional" class="input" />
         </div>
-        <div class="field">
-          <label class="field-label">Notes</label>
-          <input type="text" name="notes" placeholder="e.g., 10% incline walk" class="input" />
-        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Notes</label>
+        <input type="text" name="notes" placeholder="e.g., 10% incline walk" class="input" />
       </div>
 
       <div class="row">

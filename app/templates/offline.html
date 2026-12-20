@@ -220,11 +220,11 @@
                   :class="cardioForm.activity_type === act ? 'is-active' : ''" x-text="act"></button>
         </template>
       </div>
-      <div class="grid-3">
-        <div class="field">
-          <label class="field-label">Date &amp; Time</label>
-          <input type="datetime-local" x-model="cardioForm.started_at" required class="input" />
-        </div>
+      <div class="field">
+        <label class="field-label">Date &amp; Time *</label>
+        <input type="datetime-local" x-model="cardioForm.started_at" required class="input" />
+      </div>
+      <div class="grid-2">
         <div class="field">
           <label class="field-label">Duration (min) *</label>
           <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="cardioForm.duration_minutes" required placeholder="25" class="input" />
@@ -234,7 +234,7 @@
           <input type="text" inputmode="decimal" x-model="cardioForm.distance_km" required placeholder="3.5" class="input" />
         </div>
       </div>
-      <div class="grid-3">
+      <div class="grid-2">
         <div class="field">
           <label class="field-label">Avg BPM</label>
           <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="cardioForm.bpm_avg" placeholder="Optional" class="input" />
@@ -243,10 +243,10 @@
           <label class="field-label">Max BPM</label>
           <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="cardioForm.bpm_high" placeholder="Optional" class="input" />
         </div>
-        <div class="field">
-          <label class="field-label">Notes</label>
-          <input type="text" x-model="cardioForm.notes" placeholder="Optional" class="input" />
-        </div>
+      </div>
+      <div class="field">
+        <label class="field-label">Notes</label>
+        <input type="text" x-model="cardioForm.notes" placeholder="Optional" class="input" />
       </div>
       <button type="submit" class="btn btn-primary btn-lg btn-block">Save Cardio Locally</button>
     </form>
