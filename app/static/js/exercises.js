@@ -13,7 +13,7 @@ window.exerciseLibrary = function exerciseLibrary() {
     machineType: initState.machineType || '',
     machineMake: initState.machineMake || '',
     sort: initState.sort || 'newest',
-    filtersOpen: window.innerWidth >= 640 || Boolean(
+    filtersOpen: Boolean(
       initState.muscle || initState.machineType || initState.machineMake || (initState.sort && initState.sort !== 'newest')
     ),
 
