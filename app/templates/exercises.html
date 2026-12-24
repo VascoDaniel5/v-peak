@@ -1,80 +1,158 @@
 {% extends "base.html" %}
-{% from "macros.html" import empty_state %}
 {% block title %}Exercises — V-Peak{% endblock %}
 
+{% block head_scripts %}
+<script defer src="/static/js/exercises.js"></script>
+{% endblock %}
+
 {% block content %}
-<div class="stack-lg">
+<div class="stack-lg" x-data="exerciseLibrary()" x-init="init()">
 
   <header class="page-header">
     <div>
       <div class="eyebrow">Library</div>
       <h1 class="page-title" style="margin-top:0.2rem;">Exercises</h1>
       <p class="page-subtitle num">
-        {{ exercise_groups|length }} exercise{% if exercise_groups|length != 1 %}s{% endif %}
+        <span x-text="filteredGroups.length"></span>
+        <span x-show="hasActiveCriteria" x-cloak class="text-muted"> of {{ total_groups }}</span>
+        exercise<span x-show="filteredGroups.length !== 1">s</span>
         <span class="text-muted">({{ total_variants }} saved variants)</span>
       </p>
     </div>
   </header>
 
-  <!-- Filter Bar -->
-  <form action="/exercises" method="get" class="card filter-bar">
-    <input type="text" name="search" value="{{ search }}" placeholder="Search exercises..." class="input filter-grow" />
+  <!-- Interactive Search + Filter & Sort Panel -->
+  <section class="card stack-md" aria-label="Search and filter exercises">
+    <!-- Live Search Row -->
+    <div class="search-row">
+      <div class="search-input-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="search"
+               x-model="search"
+               placeholder="Search by exercise, muscle, or brand..."
+               autocomplete="off"
+               class="input search-input" />
+        <button type="button"
+                x-show="search.length > 0"
+                x-cloak
+                @click="search = ''"
+                class="search-clear"
+                aria-label="Clear search">&times;</button>
+      </div>
 
-    <select name="muscle" class="select filter-select">
-      <option value="">All Muscle Groups</option>
-      {% for m in all_muscles %}
-      <option value="{{ m }}" {% if selected_muscle == m %}selected{% endif %}>{{ m }}</option>
-      {% endfor %}
-    </select>
+      <div class="row" style="gap:0.4rem;">
+        <button type="button"
+                @click="filtersOpen = !filtersOpen"
+                class="btn btn-secondary"
+                :aria-expanded="filtersOpen">
+          <span>Filters &amp; Sort</span>
+          <span x-show="activeFilterCount > 0" x-cloak class="badge badge-light num" x-text="activeFilterCount"></span>
+        </button>
 
-    <select name="sort" class="select filter-select">
-      <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
-      <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest First</option>
-    </select>
-
-    <div class="row" style="gap:0.4rem;">
-      <button type="submit" class="btn btn-primary">Filter</button>
-      <a href="/exercises" class="btn btn-ghost">Reset</a>
+        <button type="button"
+                x-show="hasActiveCriteria"
+                x-cloak
+                @click="resetFilters()"
+                class="btn btn-ghost">
+          Reset
+        </button>
+      </div>
     </div>
-  </form>
 
-  <!-- Touch-Friendly Exercise Cards (Visible Stats, No Hover-Only Tooltips) -->
-  {% if exercise_groups %}
-  <div class="exercise-grid">
-    {% for g in exercise_groups %}
-    <a href="/exercises/{{ g.primary.id }}" class="card-interactive">
-      <div class="row-between" style="align-items:flex-start;">
-        <div style="min-width:0;">
-          <h2 class="section-heading truncate" title="{{ g.name }}">{{ g.name }}</h2>
-          <p class="text-xs text-muted" style="margin-top:0.2rem;">
-            {{ g.muscle_group }} &middot; {{ g.machine_types|join(', ') }}
-          </p>
-        </div>
-        {% if g.variants|length > 1 %}
-        <span class="badge badge-accent num">{{ g.variants|length }} types</span>
-        {% endif %}
+    <!-- Collapsible Filter & Sort Controls -->
+    <div x-show="filtersOpen" x-cloak class="filter-panel">
+      <div class="field">
+        <label class="field-label" for="ex-sort">Order By</label>
+        <select id="ex-sort" x-model="sort" class="select">
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="name_asc">Name (A &ndash; Z)</option>
+          <option value="name_desc">Name (Z &ndash; A)</option>
+          <option value="muscle_asc">Muscle Group (A &ndash; Z)</option>
+          <option value="muscle_desc">Muscle Group (Z &ndash; A)</option>
+        </select>
       </div>
 
-      <div class="exercise-card-stats">
-        <div>
-          <div class="exercise-mini-stat-label">Best 1RM</div>
-          <div class="exercise-mini-stat-val">{{ g.best_1rm if g.best_1rm else '—' }}</div>
-        </div>
-        <div>
-          <div class="exercise-mini-stat-label">Heaviest</div>
-          <div class="exercise-mini-stat-val">{{ g.heaviest_weight if g.heaviest_weight else '—' }}</div>
-        </div>
-        <div>
-          <div class="exercise-mini-stat-label">Sessions</div>
-          <div class="exercise-mini-stat-val text-secondary">{{ g.total_sessions }}</div>
-        </div>
+      <div class="field">
+        <label class="field-label" for="ex-muscle">Muscle Group</label>
+        <select id="ex-muscle" x-model="muscle" class="select">
+          <option value="">All Muscle Groups</option>
+          {% for m in all_muscles %}
+          <option value="{{ m }}">{{ m }}</option>
+          {% endfor %}
+        </select>
       </div>
-    </a>
-    {% endfor %}
-  </div>
-  {% else %}
-    {{ empty_state("No exercises match your search filters.") }}
-  {% endif %}
+
+      <div class="field">
+        <label class="field-label" for="ex-machine-type">Machine Type</label>
+        <select id="ex-machine-type" x-model="machineType" class="select">
+          <option value="">All Machine Types</option>
+          {% for mt in all_machine_types %}
+          <option value="{{ mt }}">{{ mt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="ex-machine-make">Machine Make / Brand</label>
+        <select id="ex-machine-make" x-model="machineMake" class="select">
+          <option value="">All Makes / Brands</option>
+          {% for mk in all_machine_makes %}
+          <option value="{{ mk }}">{{ mk }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Exercise Cards Grid -->
+  <template x-if="filteredGroups.length > 0">
+    <div class="exercise-grid">
+      <template x-for="g in filteredGroups" :key="g.primary_id">
+        <a :href="'/exercises/' + g.primary_id" class="card-interactive">
+          <div class="row-between" style="align-items:flex-start;">
+            <div style="min-width:0;">
+              <h2 class="section-heading truncate" :title="g.name" x-text="g.name"></h2>
+              <p class="text-xs text-muted truncate" style="margin-top:0.2rem;"
+                 x-text="g.muscle_group + ' · ' + g.machine_types.join(', ') + (g.machine_makes.length ? ' · ' + g.machine_makes.join(', ') : '')"></p>
+            </div>
+            <span x-show="g.variant_count > 1" x-cloak class="badge badge-accent num" x-text="g.variant_count + ' types'"></span>
+          </div>
+
+          <div class="exercise-card-stats">
+            <div>
+              <div class="exercise-mini-stat-label">Best 1RM</div>
+              <div class="exercise-mini-stat-val" x-text="g.best_1rm ? g.best_1rm : '—'"></div>
+            </div>
+            <div>
+              <div class="exercise-mini-stat-label">Heaviest</div>
+              <div class="exercise-mini-stat-val" x-text="g.heaviest_weight ? g.heaviest_weight : '—'"></div>
+            </div>
+            <div>
+              <div class="exercise-mini-stat-label">Sessions</div>
+              <div class="exercise-mini-stat-val text-secondary" x-text="g.total_sessions"></div>
+            </div>
+          </div>
+        </a>
+      </template>
+    </div>
+  </template>
+
+  <template x-if="filteredGroups.length === 0">
+    <div class="empty-state stack-sm" style="align-items:center;">
+      <span>No exercises match your search or filters.</span>
+      <button type="button" x-show="hasActiveCriteria" @click="resetFilters()" class="btn btn-secondary btn-sm">
+        Clear Filters
+      </button>
+    </div>
+  </template>
 
 </div>
+
+<script>
+  window.EXERCISE_GROUPS = {{ exercise_groups_json | safe }};
+  window.EXERCISE_INITIAL_STATE = {{ initial_state_json | safe }};
+</script>
 {% endblock %}

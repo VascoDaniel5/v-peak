@@ -1,3 +1,4 @@
+import json
 from collections import OrderedDict
 from typing import Optional
 
@@ -17,28 +18,38 @@ from app.utils import MACHINE_TYPES, STANDARD_MUSCLE_GROUPS
 
 router = APIRouter()
 
+VALID_SORTS = {"newest", "oldest", "name_asc", "name_desc", "muscle_asc", "muscle_desc"}
+
 
 @router.get("/exercises", response_class=HTMLResponse)
 def exercises_page(
     request: Request,
     search: Optional[str] = None,
     muscle: Optional[str] = None,
+    machine_type: Optional[str] = None,
+    machine_make: Optional[str] = None,
     sort: str = "newest",
     session: Session = Depends(get_session),
 ):
-    query = select(Exercise)
-    if search:
-        query = query.where(Exercise.name.contains(search, autoescape=True))
-    if muscle:
-        query = query.where(Exercise.muscle_group == muscle)
+    exercises = session.exec(select(Exercise).order_by(Exercise.created_at.desc())).all()
 
-    query = query.order_by(
-        Exercise.created_at.asc() if sort == "oldest" else Exercise.created_at.desc()
+    db_muscles = [m for m in session.exec(select(Exercise.muscle_group).distinct()).all() if m]
+    all_muscles = list(STANDARD_MUSCLE_GROUPS) + sorted(
+        m for m in db_muscles if m not in STANDARD_MUSCLE_GROUPS
     )
 
-    exercises = session.exec(query).all()
-    db_muscles = [m for m in session.exec(select(Exercise.muscle_group).distinct()).all() if m]
-    all_muscles = list(STANDARD_MUSCLE_GROUPS) + [m for m in db_muscles if m not in STANDARD_MUSCLE_GROUPS]
+    db_machine_types = [t for t in session.exec(select(Exercise.machine_type).distinct()).all() if t]
+    all_machine_types = list(MACHINE_TYPES) + sorted(
+        t for t in db_machine_types if t not in MACHINE_TYPES
+    )
+
+    # Deduplicate machine makes case-insensitively while preserving display casing
+    makes_seen: dict[str, str] = {}
+    for ex in exercises:
+        clean_make = (ex.machine_make or "").strip()
+        if clean_make and clean_make.lower() not in makes_seen:
+            makes_seen[clean_make.lower()] = clean_make
+    all_machine_makes = sorted(makes_seen.values(), key=lambda v: v.lower())
 
     # Single batched stats query instead of N+1 queries
     stats_by_id = get_batch_exercise_stats(session, [ex.id for ex in exercises if ex.id is not None])
@@ -52,42 +63,61 @@ def exercises_page(
             "best_1rm": 0.0,
             "heaviest_weight": 0.0,
         })
+        clean_make = (ex.machine_make or "").strip()
+        created_iso = ex.created_at.isoformat()
+
         if key not in grouped:
             grouped[key] = {
-                "primary": ex,
+                "primary_id": ex.id,
                 "name": ex.name,
                 "muscle_group": ex.muscle_group,
-                "complementary_muscles": ex.complementary_muscles,
-                "variants": [ex],
-                "machine_types": [ex.machine_type],
+                "complementary_muscles": ex.complementary_muscles or "",
+                "variant_count": 1,
+                "machine_types": [ex.machine_type] if ex.machine_type else [],
+                "machine_makes": [clean_make] if clean_make else [],
                 "total_sessions": stats["total_sessions"],
                 "total_working_sets": stats["total_working_sets"],
                 "best_1rm": stats["best_1rm"],
                 "heaviest_weight": stats["heaviest_weight"],
-                "latest_created": ex.created_at,
+                "latest_created_ts": created_iso,
+                "earliest_created_ts": created_iso,
             }
         else:
             g = grouped[key]
-            g["variants"].append(ex)
-            if ex.machine_type not in g["machine_types"]:
+            g["variant_count"] += 1
+            if ex.machine_type and ex.machine_type not in g["machine_types"]:
                 g["machine_types"].append(ex.machine_type)
+            if clean_make and clean_make.lower() not in [m.lower() for m in g["machine_makes"]]:
+                g["machine_makes"].append(clean_make)
             g["total_sessions"] += stats["total_sessions"]
             g["total_working_sets"] += stats["total_working_sets"]
             g["best_1rm"] = max(g["best_1rm"], stats["best_1rm"])
             g["heaviest_weight"] = max(g["heaviest_weight"], stats["heaviest_weight"])
-            if ex.created_at > g["latest_created"]:
-                g["latest_created"] = ex.created_at
+            if created_iso > g["latest_created_ts"]:
+                g["latest_created_ts"] = created_iso
+            if created_iso < g["earliest_created_ts"]:
+                g["earliest_created_ts"] = created_iso
+
+    safe_sort = sort if sort in VALID_SORTS else "newest"
+    groups_list = list(grouped.values())
 
     return templates.TemplateResponse(
         request=request,
         name="exercises.html",
         context={
-            "exercise_groups": list(grouped.values()),
+            "exercise_groups_json": json.dumps(groups_list),
+            "total_groups": len(groups_list),
             "total_variants": len(exercises),
             "all_muscles": all_muscles,
-            "search": search or "",
-            "selected_muscle": muscle or "",
-            "sort": sort,
+            "all_machine_types": all_machine_types,
+            "all_machine_makes": all_machine_makes,
+            "initial_state_json": json.dumps({
+                "search": search or "",
+                "muscle": muscle or "",
+                "machineType": machine_type or "",
+                "machineMake": machine_make or "",
+                "sort": safe_sort,
+            }),
         },
     )
 
