@@ -123,10 +123,8 @@ window.historyCalendar = function historyCalendar() {
       const q = this.search.trim().toLowerCase();
       const filtered = q
         ? items.filter((item) => {
-            const hay = item.kind === 'workout'
-              ? [item.title, item.location].join(' ')
-              : [item.activity_type, item.workout_title, item.notes].join(' ');
-            return hay.toLowerCase().includes(q);
+            const name = item.kind === 'workout' ? (item.title || '') : (item.activity_type || '');
+            return name.toLowerCase().includes(q);
           })
         : items;
       return filtered.sort((a, b) => (b.sort_ts || '').localeCompare(a.sort_ts || ''));

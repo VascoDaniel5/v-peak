@@ -63,7 +63,7 @@
   border-color: var(--cal-cardio-border);
 }
 
-.day-cell.has-cardio-focus {
+.day-cell.has-focus {
   background-color: var(--cal-both-bg);
   border-color: var(--cal-both-border);
 }

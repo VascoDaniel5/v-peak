@@ -87,9 +87,9 @@
                     style="width:100%;"
                     :class="{
                       'has-both': cell.workouts.length > 0 && cell.cardio.length > 0 && selectedDate !== cell.dateStr,
-                      'has-workout': cell.workouts.length > 0 && cell.cardio.length === 0 && selectedDate !== cell.dateStr,
-                      'has-cardio': cell.workouts.length === 0 && cell.cardio.length > 0 && filter !== 'cardio' && selectedDate !== cell.dateStr,
-                      'has-cardio-focus': cell.workouts.length === 0 && cell.cardio.length > 0 && filter === 'cardio' && selectedDate !== cell.dateStr,
+                      'has-workout': cell.workouts.length > 0 && cell.cardio.length === 0 && filter === 'all' && selectedDate !== cell.dateStr,
+                      'has-cardio': cell.workouts.length === 0 && cell.cardio.length > 0 && filter === 'all' && selectedDate !== cell.dateStr,
+                      'has-focus': (cell.workouts.length > 0 || cell.cardio.length > 0) && filter !== 'all' && selectedDate !== cell.dateStr,
                       'is-selected': selectedDate === cell.dateStr,
                       'is-today': cell.isToday && selectedDate !== cell.dateStr
                     }">
