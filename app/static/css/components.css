@@ -383,6 +383,19 @@ input[type="datetime-local"] {
   color: var(--cta-text);
 }
 
+.pill.is-active .dot-lift,
+.pill.is-active .dot-cardio {
+  background-color: var(--cta-text);
+}
+
+.pill.is-dimmed {
+  opacity: 0.48;
+}
+
+.pill.is-dimmed:hover {
+  opacity: 0.85;
+}
+
 .pill-count {
   font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
