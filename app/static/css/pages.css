@@ -63,6 +63,11 @@
   border-color: var(--cal-cardio-border);
 }
 
+.day-cell.has-cardio-focus {
+  background-color: var(--cal-both-bg);
+  border-color: var(--cal-both-border);
+}
+
 .day-cell.has-both {
   background-color: var(--cal-both-bg);
   border-color: var(--cal-both-border);
@@ -241,6 +246,26 @@
 @media (min-width: 960px) {
   .filter-panel {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.history-list-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+}
+
+.history-search-wrap {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .history-list-controls {
+    width: auto;
+  }
+  .history-search-wrap {
+    width: 230px;
   }
 }
 

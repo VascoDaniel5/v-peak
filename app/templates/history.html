@@ -88,7 +88,8 @@
                     :class="{
                       'has-both': cell.workouts.length > 0 && cell.cardio.length > 0 && selectedDate !== cell.dateStr,
                       'has-workout': cell.workouts.length > 0 && cell.cardio.length === 0 && selectedDate !== cell.dateStr,
-                      'has-cardio': cell.workouts.length === 0 && cell.cardio.length > 0 && selectedDate !== cell.dateStr,
+                      'has-cardio': cell.workouts.length === 0 && cell.cardio.length > 0 && filter !== 'cardio' && selectedDate !== cell.dateStr,
+                      'has-cardio-focus': cell.workouts.length === 0 && cell.cardio.length > 0 && filter === 'cardio' && selectedDate !== cell.dateStr,
                       'is-selected': selectedDate === cell.dateStr,
                       'is-today': cell.isToday && selectedDate !== cell.dateStr
                     }">
@@ -100,7 +101,7 @@
                   <span class="dot-lift"></span>
                 </template>
                 <template x-for="n in Math.min(cell.cardio.length, 2)" :key="'c-' + n">
-                  <span class="dot-cardio"></span>
+                  <span :class="filter === 'cardio' ? 'dot-lift' : 'dot-cardio'"></span>
                 </template>
               </span>
             </button>
@@ -118,9 +119,28 @@
         <span x-show="canToggleExpand && !showAllSessions" x-cloak class="text-xs text-muted num"
               x-text="'(last 5 of ' + displayedItems.length + ')'"></span>
       </div>
-      <button type="button" x-show="selectedDate" x-cloak @click="selectedDate = null; showAllSessions = false" class="back-link" style="margin:0;">
-        Show Entire Month
-      </button>
+
+      <div class="history-list-controls">
+        <button type="button" x-show="selectedDate" x-cloak @click="selectedDate = null; showAllSessions = false" class="back-link" style="margin:0; white-space:nowrap;">
+          Show Entire Month
+        </button>
+        <div class="search-input-wrap history-search-wrap">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="search"
+                 x-model="search"
+                 placeholder="Search sessions..."
+                 autocomplete="off"
+                 class="input input-compact search-input" />
+          <button type="button"
+                  x-show="search.length > 0"
+                  x-cloak
+                  @click="search = ''"
+                  class="search-clear"
+                  aria-label="Clear search">&times;</button>
+        </div>
+      </div>
     </div>
 
     <template x-if="visibleItems.length > 0">

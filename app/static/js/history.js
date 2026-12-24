@@ -12,6 +12,7 @@ window.historyCalendar = function historyCalendar() {
     month: now.getMonth(),
     selectedDate: null,
     filter: 'all', // 'all' | 'workout' | 'cardio'
+    search: '',
     showAllSessions: false,
     workoutsByDate: window.HISTORY_WORKOUTS || {},
     cardioByDate: window.HISTORY_CARDIO || {},
@@ -119,7 +120,16 @@ window.historyCalendar = function historyCalendar() {
           if (this.showCardio) items.push(...(this.cardioByDate[d] || []));
         }
       }
-      return items.sort((a, b) => (b.sort_ts || '').localeCompare(a.sort_ts || ''));
+      const q = this.search.trim().toLowerCase();
+      const filtered = q
+        ? items.filter((item) => {
+            const hay = item.kind === 'workout'
+              ? [item.title, item.location].join(' ')
+              : [item.activity_type, item.workout_title, item.notes].join(' ');
+            return hay.toLowerCase().includes(q);
+          })
+        : items;
+      return filtered.sort((a, b) => (b.sort_ts || '').localeCompare(a.sort_ts || ''));
     },
 
     get visibleItems() {
