@@ -41,6 +41,17 @@ window.historyCalendar = function historyCalendar() {
       return this.filter === 'all' || this.filter === 'cardio';
     },
 
+    get isFocused() {
+      return this.filter !== 'all' || this.search.trim().length > 0;
+    },
+
+    matchesSearch(item) {
+      const q = this.search.trim().toLowerCase();
+      if (!q) return true;
+      const name = item.kind === 'workout' ? (item.title || '') : (item.activity_type || '');
+      return name.toLowerCase().includes(q);
+    },
+
     get monthLabel() {
       return new Date(this.year, this.month, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
     },
@@ -71,8 +82,12 @@ window.historyCalendar = function historyCalendar() {
           day,
           dateStr,
           isToday: dateStr === todayStr,
-          workouts: this.showWorkouts ? (this.workoutsByDate[dateStr] || []) : [],
-          cardio: this.showCardio ? (this.cardioByDate[dateStr] || []) : [],
+          workouts: this.showWorkouts
+            ? (this.workoutsByDate[dateStr] || []).filter((w) => this.matchesSearch(w))
+            : [],
+          cardio: this.showCardio
+            ? (this.cardioByDate[dateStr] || []).filter((c) => this.matchesSearch(c))
+            : [],
         });
       }
       return list;
@@ -120,14 +135,9 @@ window.historyCalendar = function historyCalendar() {
           if (this.showCardio) items.push(...(this.cardioByDate[d] || []));
         }
       }
-      const q = this.search.trim().toLowerCase();
-      const filtered = q
-        ? items.filter((item) => {
-            const name = item.kind === 'workout' ? (item.title || '') : (item.activity_type || '');
-            return name.toLowerCase().includes(q);
-          })
-        : items;
-      return filtered.sort((a, b) => (b.sort_ts || '').localeCompare(a.sort_ts || ''));
+      return items
+        .filter((item) => this.matchesSearch(item))
+        .sort((a, b) => (b.sort_ts || '').localeCompare(a.sort_ts || ''));
     },
 
     get visibleItems() {

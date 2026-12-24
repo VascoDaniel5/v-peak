@@ -86,10 +86,10 @@
                     class="day-cell"
                     style="width:100%;"
                     :class="{
-                      'has-both': cell.workouts.length > 0 && cell.cardio.length > 0 && selectedDate !== cell.dateStr,
-                      'has-workout': cell.workouts.length > 0 && cell.cardio.length === 0 && filter === 'all' && selectedDate !== cell.dateStr,
-                      'has-cardio': cell.workouts.length === 0 && cell.cardio.length > 0 && filter === 'all' && selectedDate !== cell.dateStr,
-                      'has-focus': (cell.workouts.length > 0 || cell.cardio.length > 0) && filter !== 'all' && selectedDate !== cell.dateStr,
+                      'has-both': cell.workouts.length > 0 && cell.cardio.length > 0 && !isFocused && selectedDate !== cell.dateStr,
+                      'has-workout': cell.workouts.length > 0 && cell.cardio.length === 0 && !isFocused && selectedDate !== cell.dateStr,
+                      'has-cardio': cell.workouts.length === 0 && cell.cardio.length > 0 && !isFocused && selectedDate !== cell.dateStr,
+                      'has-focus': (cell.workouts.length > 0 || cell.cardio.length > 0) && isFocused && selectedDate !== cell.dateStr,
                       'is-selected': selectedDate === cell.dateStr,
                       'is-today': cell.isToday && selectedDate !== cell.dateStr
                     }">
@@ -101,7 +101,7 @@
                   <span class="dot-lift"></span>
                 </template>
                 <template x-for="n in Math.min(cell.cardio.length, 2)" :key="'c-' + n">
-                  <span :class="filter === 'cardio' ? 'dot-lift' : 'dot-cardio'"></span>
+                  <span :class="isFocused ? 'dot-lift' : 'dot-cardio'"></span>
                 </template>
               </span>
             </button>
