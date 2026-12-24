@@ -2,7 +2,7 @@
    V-Peak Service Worker — Offline Gym Logging Support
    ========================================================================== */
 
-const CACHE_NAME = 'vpeak-offline-v7';
+const CACHE_NAME = 'vpeak-offline-v8';
 const PRECACHE_URLS = [
   '/offline',
   '/static/css/style.css',
@@ -81,25 +81,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets & Alpine CDN: Stale-While-Revalidate
+  // Static assets & Alpine CDN: Network-First (2s timeout) -> Cache fallback
+  // Ensures fresh CSS/JS immediately when online, while staying 100% available offline
   const isStatic =
     (url.origin === self.location.origin && url.pathname.startsWith('/static/')) ||
     url.hostname === 'cdn.jsdelivr.net';
 
   if (isStatic) {
     event.respondWith(
-      caches.match(request).then((cached) => {
-        const networkFetch = fetch(request)
-          .then((res) => {
-            if (res && res.ok) {
-              const copy = res.clone();
-              caches.open(CACHE_NAME).then((c) => c.put(request, copy));
-            }
-            return res;
-          })
-          .catch(() => cached);
-        return cached || networkFetch;
-      })
+      fetchWithTimeout(request, 2000)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request))
     );
   }
 });
