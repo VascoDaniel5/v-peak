@@ -148,7 +148,7 @@ async def sync_offline_data(request: Request, session: Session = Depends(get_ses
             for set_idx, s_data in enumerate(ex_item.get("sets", []) or [], start=1):
                 weight, reps, set_type, cluster_str, effective_reps = parse_set_payload(s_data)
                 pr_flag = (
-                    is_new_pr(session, exercise.id, weight, effective_reps)
+                    is_new_pr(session, exercise.id, weight, effective_reps, workout=workout)
                     if set_type in ("Failure", "Cluster")
                     else False
                 )
