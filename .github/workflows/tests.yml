@@ -29,7 +29,7 @@ jobs:
           SECRET_KEY: ci-dummy-secret-key-not-for-production
           ADMIN_USERNAME: admin
           ADMIN_PASSWORD_HASH: "$2b$12$eImiTXuWVxfM37uY4JANjQ==dummyhashforci00000000000000000"
-          DATABASE_URL: sqlite:///:memory:
+          DATABASE_URL: "sqlite:///:memory:"
           HTTPS_ONLY: "false"
           APP_TIMEZONE: Europe/Lisbon
         run: python -m unittest discover -s tests -v
