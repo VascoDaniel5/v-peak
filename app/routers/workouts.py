@@ -8,6 +8,8 @@ from sqlmodel import Session, func, select
 
 from app.database import get_session
 from app.models import CardioSession, Exercise, Workout, WorkoutExercise, WorkoutSet
+from app.schemas import SetPayload
+from app.services.exercise_service import get_or_create_exercise
 from app.services.pr_calculator import (
     estimate_1rm,
     is_new_pr,
@@ -172,30 +174,16 @@ async def add_exercise_to_workout(workout_id: int, request: Request, session: Se
     if existing_id is not None:
         exercise = session.get(Exercise, existing_id)
     else:
-        clean_name = str(form.get("exercise_name", "")).strip()
-        if not clean_name:
+        exercise = get_or_create_exercise(
+            session,
+            name=str(form.get("exercise_name", "")),
+            muscle_group=str(form.get("muscle_group", "Chest")),
+            complementary_muscles=str(form.get("complementary_muscles", "")),
+            machine_type=str(form.get("machine_type", "Discs")),
+            machine_make=str(form.get("machine_make", "")),
+        )
+        if exercise is None:
             return RedirectResponse(url=f"/workouts/{workout_id}?edit=1", status_code=303)
-
-        m_type = str(form.get("machine_type", "Discs")).strip() or "Discs"
-        m_make = str(form.get("machine_make", "")).strip() or None
-
-        exercise = session.exec(
-            select(Exercise)
-            .where(func.lower(Exercise.name) == clean_name.lower())
-            .where(Exercise.machine_type == m_type)
-            .where(Exercise.machine_make == m_make)
-        ).first()
-
-        if not exercise:
-            exercise = Exercise(
-                name=clean_name,
-                muscle_group=str(form.get("muscle_group", "Chest")).strip() or "Chest",
-                complementary_muscles=str(form.get("complementary_muscles", "")).strip() or None,
-                machine_type=m_type,
-                machine_make=m_make,
-            )
-            session.add(exercise)
-            session.flush()
 
     if exercise:
         we = WorkoutExercise(
@@ -229,13 +217,12 @@ def delete_workout(workout_id: int, session: Session = Depends(get_session)):
 # --- Async JSON Endpoints for Set Management ---
 
 @router.post("/api/workout-exercises/{we_id}/sets")
-async def api_log_set(we_id: int, request: Request, session: Session = Depends(get_session)):
+async def api_log_set(we_id: int, payload: SetPayload, session: Session = Depends(get_session)):
     we = session.get(WorkoutExercise, we_id)
     if not we:
         raise HTTPException(status_code=404, detail="Workout exercise not found")
 
-    data = await request.json()
-    weight, reps, set_type, cluster_str, effective_reps = parse_set_payload(data)
+    weight, reps, set_type, cluster_str, effective_reps = parse_set_payload(payload.model_dump())
     is_bw = bool(we.exercise and we.exercise.machine_type == "Bodyweight")
     effective_bw = resolve_workout_bodyweight(session, we.workout) if is_bw else 0.0
     pr_flag = (
@@ -260,13 +247,12 @@ async def api_log_set(we_id: int, request: Request, session: Session = Depends(g
 
 
 @router.post("/api/sets/{set_id}/edit")
-async def api_edit_set(set_id: int, request: Request, session: Session = Depends(get_session)):
+async def api_edit_set(set_id: int, payload: SetPayload, session: Session = Depends(get_session)):
     workout_set = session.get(WorkoutSet, set_id)
     if not workout_set:
         raise HTTPException(status_code=404, detail="Set not found")
 
-    data = await request.json()
-    weight, reps, set_type, cluster_str, effective_reps = parse_set_payload(data)
+    weight, reps, set_type, cluster_str, effective_reps = parse_set_payload(payload.model_dump())
     we = workout_set.workout_exercise
     is_bw = bool(we.exercise and we.exercise.machine_type == "Bodyweight")
     effective_bw = resolve_workout_bodyweight(session, we.workout) if is_bw else 0.0
