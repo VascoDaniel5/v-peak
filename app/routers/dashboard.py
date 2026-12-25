@@ -3,11 +3,12 @@ from datetime import datetime, time, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
+from sqlalchemy.orm import selectinload
 from sqlmodel import Session, func, select
 
 from app.config import LOCAL_TZ
 from app.database import get_session
-from app.models import CardioSession, Exercise, Workout, WorkoutSet
+from app.models import CardioSession, Exercise, Workout, WorkoutExercise, WorkoutSet
 from app.templating import templates
 from app.utils import serialize_cardio_summary, serialize_workout_summary, to_local_dt
 
@@ -18,12 +19,14 @@ router = APIRouter()
 def home(request: Request, session: Session = Depends(get_session)):
     active_workouts = session.exec(
         select(Workout)
+        .options(selectinload(Workout.exercises))
         .where(Workout.is_completed == False)
         .order_by(Workout.started_at.desc())
     ).all()
 
     workouts = session.exec(
         select(Workout)
+        .options(selectinload(Workout.exercises))
         .where(Workout.is_completed == True)
         .order_by(Workout.started_at.desc())
         .limit(5)
@@ -43,6 +46,7 @@ def home(request: Request, session: Session = Depends(get_session)):
 
     week_workouts = session.exec(
         select(Workout)
+        .options(selectinload(Workout.exercises))
         .where(Workout.started_at >= week_start_utc)
         .where(Workout.started_at <= week_end_utc)
         .order_by(Workout.started_at.asc())
@@ -103,12 +107,20 @@ def home(request: Request, session: Session = Depends(get_session)):
 @router.get("/history", response_class=HTMLResponse)
 def history_page(request: Request, session: Session = Depends(get_session)):
     all_workouts = session.exec(select(Workout).order_by(Workout.started_at.desc())).all()
+    exercise_counts = dict(
+        session.exec(
+            select(WorkoutExercise.workout_id, func.count(WorkoutExercise.id))
+            .group_by(WorkoutExercise.workout_id)
+        ).all()
+    )
     workouts_by_date: dict[str, list[dict]] = {}
     workout_titles: dict[int, str] = {}
     for w in all_workouts:
         workout_titles[w.id] = w.title
         key = to_local_dt(w.started_at).strftime("%Y-%m-%d")
-        workouts_by_date.setdefault(key, []).append(serialize_workout_summary(w))
+        workouts_by_date.setdefault(key, []).append(
+            serialize_workout_summary(w, exercise_count=exercise_counts.get(w.id, 0))
+        )
 
     all_cardio = session.exec(select(CardioSession).order_by(CardioSession.started_at.desc())).all()
     cardio_by_date: dict[str, list[dict]] = {}

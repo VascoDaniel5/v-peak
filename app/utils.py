@@ -141,7 +141,7 @@ def serialize_set(
     }
 
 
-def serialize_workout_summary(w: Workout) -> dict:
+def serialize_workout_summary(w: Workout, exercise_count: Optional[int] = None) -> dict:
     local_dt = to_local_dt(w.started_at)
     return {
         "id": w.id,
@@ -149,7 +149,7 @@ def serialize_workout_summary(w: Workout) -> dict:
         "title": w.title,
         "location": w.location,
         "duration_minutes": w.duration_minutes,
-        "exercise_count": len(w.exercises),
+        "exercise_count": exercise_count if exercise_count is not None else len(w.exercises),
         "is_completed": w.is_completed,
         "date_label": local_dt.strftime("%b %d, %Y"),
         "time_label": local_dt.strftime("%H:%M"),

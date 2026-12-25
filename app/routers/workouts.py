@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from sqlalchemy.orm import selectinload
 from sqlmodel import Session, func, select
 
 from app.database import get_session
@@ -28,6 +29,20 @@ from app.utils import (
 )
 
 router = APIRouter()
+
+
+def _get_workout_with_details(session: Session, workout_id: int) -> Workout:
+    workout = session.exec(
+        select(Workout)
+        .options(
+            selectinload(Workout.exercises).selectinload(WorkoutExercise.exercise),
+            selectinload(Workout.exercises).selectinload(WorkoutExercise.sets),
+        )
+        .where(Workout.id == workout_id)
+    ).first()
+    if not workout:
+        raise HTTPException(status_code=404, detail="Workout not found")
+    return workout
 
 
 @router.get("/workouts/new", response_class=HTMLResponse)
@@ -70,9 +85,7 @@ async def create_workout(request: Request, session: Session = Depends(get_sessio
 
 @router.post("/workouts/{workout_id}/finish")
 async def finish_workout(workout_id: int, request: Request, session: Session = Depends(get_session)):
-    workout = session.get(Workout, workout_id)
-    if not workout:
-        raise HTTPException(status_code=404, detail="Workout not found")
+    workout = _get_workout_with_details(session, workout_id)
 
     form = await request.form()
     workout.duration_minutes = parse_int(
@@ -100,9 +113,7 @@ def workout_detail(
     edit: bool = False,
     session: Session = Depends(get_session),
 ):
-    workout = session.get(Workout, workout_id)
-    if not workout:
-        raise HTTPException(status_code=404, detail="Workout not found")
+    workout = _get_workout_with_details(session, workout_id)
 
     all_exercises = session.exec(select(Exercise).order_by(Exercise.name, Exercise.machine_type)).all()
     sorted_we = sorted(workout.exercises, key=lambda e: e.order_index)
