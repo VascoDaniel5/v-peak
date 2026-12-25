@@ -151,7 +151,7 @@
               <tr>
                 <td class="mono text-xs text-muted">{{ s.set_number }}</td>
                 <td>{{ set_type_badge(s.set_type) }}</td>
-                <td class="font-bold num">{{ format_set_weight(s.weight, is_bw) }}</td>
+                <td class="font-bold num">{{ format_set_weight(s.weight, is_bw, item.effective_bw) }}</td>
                 <td class="num">
                   {% if s.set_type == 'Cluster' %}
                     {{ s.cluster_reps.replace(',', ' - ') }} <span class="text-xs text-muted">({{ s.reps }})</span>

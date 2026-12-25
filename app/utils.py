@@ -101,15 +101,16 @@ def parse_set_payload(data: dict[str, Any]) -> tuple[float, int, str, Optional[s
     return weight, reps, set_type, None, reps
 
 
-def format_set_weight(weight: float, is_bodyweight: bool = False) -> str:
+def format_set_weight(weight: float, is_bodyweight: bool = False, bodyweight: float = 0.0) -> str:
     w_str = f"{weight:g}"
     if not is_bodyweight:
         return w_str
+    bw_label = f"BW ({bodyweight:g}kg)" if bodyweight and bodyweight > 0 else "BW"
     if weight == 0:
-        return "BW"
+        return bw_label
     if weight > 0:
-        return f"BW + {w_str}"
-    return f"BW - {abs(weight):g}"
+        return f"{bw_label} + {w_str}"
+    return f"{bw_label} - {abs(weight):g}"
 
 
 def serialize_set(
@@ -130,7 +131,7 @@ def serialize_set(
         "id": s.id,
         "set_number": s.set_number,
         "weight": s.weight,
-        "display_weight": format_set_weight(s.weight, is_bodyweight=is_bodyweight),
+        "display_weight": format_set_weight(s.weight, is_bodyweight=is_bodyweight, bodyweight=bodyweight),
         "is_bodyweight": is_bodyweight,
         "reps": s.reps,
         "set_type": s.set_type,
