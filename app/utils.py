@@ -83,7 +83,7 @@ def format_pace(duration_minutes: int, distance_km: float) -> str:
 
 def parse_set_payload(data: dict[str, Any]) -> tuple[float, int, str, Optional[str], int]:
     """Parse set JSON payload into (weight, reps, set_type, cluster_str, effective_reps_for_1rm)."""
-    weight = parse_float(data.get("weight"), default=0.0, min_val=0.0)
+    weight = parse_float(data.get("weight"), default=0.0)
     set_type = str(data.get("set_type", "Failure")).strip() or "Failure"
 
     if set_type == "Cluster":
@@ -101,18 +101,37 @@ def parse_set_payload(data: dict[str, Any]) -> tuple[float, int, str, Optional[s
     return weight, reps, set_type, None, reps
 
 
-def serialize_set(s: WorkoutSet, estimate_1rm_fn) -> dict:
+def format_set_weight(weight: float, is_bodyweight: bool = False) -> str:
+    w_str = f"{weight:g}"
+    if not is_bodyweight:
+        return w_str
+    if weight == 0:
+        return "BW"
+    if weight > 0:
+        return f"BW + {w_str}"
+    return f"BW - {abs(weight):g}"
+
+
+def serialize_set(
+    s: WorkoutSet,
+    estimate_1rm_fn,
+    is_bodyweight: bool = False,
+    bodyweight: float = 0.0,
+) -> dict:
+    load = max(0.0, round(bodyweight + s.weight, 2)) if is_bodyweight else max(0.0, float(s.weight))
     if s.set_type == "Cluster" and s.cluster_reps:
         max_rep = max((int(c) for c in s.cluster_reps.split(",") if c.isdigit()), default=0)
-        est = estimate_1rm_fn(s.weight, max_rep)
+        est = estimate_1rm_fn(load, max_rep)
     elif s.set_type == "Failure":
-        est = estimate_1rm_fn(s.weight, s.reps)
+        est = estimate_1rm_fn(load, s.reps)
     else:
         est = None
     return {
         "id": s.id,
         "set_number": s.set_number,
         "weight": s.weight,
+        "display_weight": format_set_weight(s.weight, is_bodyweight=is_bodyweight),
+        "is_bodyweight": is_bodyweight,
         "reps": s.reps,
         "set_type": s.set_type,
         "cluster_reps": s.cluster_reps or "",

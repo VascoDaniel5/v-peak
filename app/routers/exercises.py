@@ -9,12 +9,13 @@ from sqlmodel import Session, func, select
 from app.database import get_session
 from app.models import Exercise
 from app.services.pr_calculator import (
+    effective_load,
     estimate_1rm,
     get_batch_exercise_stats,
     get_exercise_full_stats,
 )
 from app.templating import templates
-from app.utils import MACHINE_TYPES, STANDARD_MUSCLE_GROUPS
+from app.utils import MACHINE_TYPES, STANDARD_MUSCLE_GROUPS, format_set_weight
 
 router = APIRouter()
 
@@ -149,6 +150,8 @@ def exercise_detail(exercise_id: int, request: Request, session: Session = Depen
             "muscle_groups": muscle_groups,
             "machine_types": MACHINE_TYPES,
             "estimate_1rm": estimate_1rm,
+            "effective_load": effective_load,
+            "format_set_weight": format_set_weight,
         },
     )
 

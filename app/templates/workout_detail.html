@@ -175,7 +175,7 @@
 
                   <!-- Mobile Compact Summary -->
                   <div class="set-primary-mobile">
-                    <span class="font-bold num" x-text="s.weight + ' × ' + (s.set_type === 'Cluster' ? s.cluster_reps.split(',').join('-') : s.reps)"></span>
+                    <span class="font-bold num" x-text="(s.display_weight || s.weight) + ' × ' + (s.set_type === 'Cluster' ? s.cluster_reps.split(',').join('-') : s.reps)"></span>
                     <span class="badge"
                           :class="s.set_type === 'Failure' || s.set_type === 'Cluster' ? 'badge-accent' : 'badge-muted'"
                           x-text="s.set_type"></span>
@@ -189,7 +189,7 @@
                           :class="s.set_type === 'Failure' || s.set_type === 'Cluster' ? 'badge-accent' : 'badge-muted'"
                           x-text="s.set_type"></span>
                   </div>
-                  <div class="set-desktop-cell font-bold num" x-text="s.weight"></div>
+                  <div class="set-desktop-cell font-bold num" x-text="s.display_weight || s.weight"></div>
                   <div class="set-desktop-cell num">
                     <template x-if="s.set_type === 'Cluster'">
                       <span>
@@ -258,8 +258,11 @@
         <form x-show="editMode" @submit.prevent="logSet()" class="stack-sm" style="padding-top:0.75rem; border-top:1px solid var(--border);">
           <div class="set-form-grid">
             <div class="field">
-              <label class="field-label">Weight</label>
-              <input type="text" inputmode="decimal" enterkeyhint="next" x-model="newSet.weight" placeholder="0" required class="input" @focus="$el.select()" />
+              <label class="field-label">{% if we.exercise.machine_type == 'Bodyweight' %}Added Weight{% else %}Weight{% endif %}</label>
+              <input type="text" inputmode="decimal" enterkeyhint="next" x-model="newSet.weight"
+                     placeholder="{% if we.exercise.machine_type == 'Bodyweight' %}0 (BW){% else %}0{% endif %}"
+                     {% if we.exercise.machine_type != 'Bodyweight' %}required{% endif %}
+                     class="input" @focus="$el.select()" />
             </div>
 
             <div class="field" x-show="newSet.set_type !== 'Cluster'">

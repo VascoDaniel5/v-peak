@@ -7,7 +7,12 @@ from sqlmodel import Session, func, select
 
 from app.database import get_session
 from app.models import CardioSession, Exercise, Workout, WorkoutExercise, WorkoutSet
-from app.services.pr_calculator import estimate_1rm, is_new_pr
+from app.services.pr_calculator import (
+    estimate_1rm,
+    is_new_pr,
+    recalculate_bodyweight_prs_for_workout,
+    resolve_workout_bodyweight,
+)
 from app.templating import templates
 from app.utils import (
     MACHINE_TYPES,
@@ -82,6 +87,8 @@ async def finish_workout(workout_id: int, request: Request, session: Session = D
     workout.is_completed = True
 
     session.add(workout)
+    session.flush()
+    recalculate_bodyweight_prs_for_workout(session, workout)
     session.commit()
     return RedirectResponse(url="/", status_code=303)
 
@@ -100,10 +107,15 @@ def workout_detail(
     all_exercises = session.exec(select(Exercise).order_by(Exercise.name, Exercise.machine_type)).all()
     sorted_we = sorted(workout.exercises, key=lambda e: e.order_index)
 
+    effective_bw = resolve_workout_bodyweight(session, workout)
     sets_by_we = {}
     for we in sorted_we:
         we.sets.sort(key=lambda s: s.set_number)
-        sets_by_we[str(we.id)] = [serialize_set(s, estimate_1rm) for s in we.sets]
+        is_bw = bool(we.exercise and we.exercise.machine_type == "Bodyweight")
+        sets_by_we[str(we.id)] = [
+            serialize_set(s, estimate_1rm, is_bodyweight=is_bw, bodyweight=effective_bw)
+            for s in we.sets
+        ]
 
     started = workout.started_at
     if started.tzinfo is None:
@@ -213,8 +225,10 @@ async def api_log_set(we_id: int, request: Request, session: Session = Depends(g
 
     data = await request.json()
     weight, reps, set_type, cluster_str, effective_reps = parse_set_payload(data)
+    is_bw = bool(we.exercise and we.exercise.machine_type == "Bodyweight")
+    effective_bw = resolve_workout_bodyweight(session, we.workout) if is_bw else 0.0
     pr_flag = (
-        is_new_pr(session, we.exercise_id, weight, effective_reps)
+        is_new_pr(session, we.exercise_id, weight, effective_reps, workout=we.workout)
         if set_type in ("Failure", "Cluster")
         else False
     )
@@ -231,7 +245,7 @@ async def api_log_set(we_id: int, request: Request, session: Session = Depends(g
     session.add(new_set)
     session.commit()
     session.refresh(new_set)
-    return JSONResponse(serialize_set(new_set, estimate_1rm))
+    return JSONResponse(serialize_set(new_set, estimate_1rm, is_bodyweight=is_bw, bodyweight=effective_bw))
 
 
 @router.post("/api/sets/{set_id}/edit")
@@ -242,13 +256,17 @@ async def api_edit_set(set_id: int, request: Request, session: Session = Depends
 
     data = await request.json()
     weight, reps, set_type, cluster_str, effective_reps = parse_set_payload(data)
+    we = workout_set.workout_exercise
+    is_bw = bool(we.exercise and we.exercise.machine_type == "Bodyweight")
+    effective_bw = resolve_workout_bodyweight(session, we.workout) if is_bw else 0.0
     pr_flag = (
         is_new_pr(
             session,
-            workout_set.workout_exercise.exercise_id,
+            we.exercise_id,
             weight,
             effective_reps,
             exclude_set_id=workout_set.id,
+            workout=we.workout,
         )
         if set_type in ("Failure", "Cluster")
         else False
@@ -263,7 +281,7 @@ async def api_edit_set(set_id: int, request: Request, session: Session = Depends
     session.add(workout_set)
     session.commit()
     session.refresh(workout_set)
-    return JSONResponse(serialize_set(workout_set, estimate_1rm))
+    return JSONResponse(serialize_set(workout_set, estimate_1rm, is_bodyweight=is_bw, bodyweight=effective_bw))
 
 
 @router.delete("/api/sets/{set_id}")
@@ -286,4 +304,11 @@ def api_delete_set(set_id: int, session: Session = Depends(get_session)):
         session.add(s)
     session.commit()
 
-    return JSONResponse({"sets": [serialize_set(s, estimate_1rm) for s in remaining]})
+    is_bw = bool(we.exercise and we.exercise.machine_type == "Bodyweight")
+    effective_bw = resolve_workout_bodyweight(session, we.workout) if is_bw else 0.0
+    return JSONResponse({
+        "sets": [
+            serialize_set(s, estimate_1rm, is_bodyweight=is_bw, bodyweight=effective_bw)
+            for s in remaining
+        ]
+    })
