@@ -2,6 +2,7 @@ from bisect import bisect_right
 from datetime import datetime, timezone
 from typing import Optional
 
+from sqlalchemy.orm import selectinload
 from sqlmodel import Session, func, select
 
 from app.models import Exercise, Workout, WorkoutExercise, WorkoutSet
@@ -231,6 +232,7 @@ def get_exercise_progress(session: Session, exercise_id: int) -> dict:
 
     rows = session.exec(
         select(WorkoutExercise, Workout)
+        .options(selectinload(WorkoutExercise.sets))
         .join(Workout, WorkoutExercise.workout_id == Workout.id)
         .where(WorkoutExercise.exercise_id == exercise_id)
         .order_by(Workout.started_at.asc())
@@ -270,6 +272,7 @@ def get_exercise_full_stats(session: Session, exercise_id: int) -> dict:
 
     rows = session.exec(
         select(WorkoutExercise, Workout)
+        .options(selectinload(WorkoutExercise.sets))
         .join(Workout, WorkoutExercise.workout_id == Workout.id)
         .where(WorkoutExercise.exercise_id == exercise_id)
         .order_by(Workout.started_at.desc())
@@ -327,6 +330,10 @@ def get_workout_division_progress(session: Session, title: str) -> dict:
     clean_title = title.strip().lower()
     workouts = session.exec(
         select(Workout)
+        .options(
+            selectinload(Workout.exercises).selectinload(WorkoutExercise.exercise),
+            selectinload(Workout.exercises).selectinload(WorkoutExercise.sets),
+        )
         .where(func.lower(func.trim(Workout.title)) == clean_title)
         .order_by(Workout.started_at.asc())
     ).all()

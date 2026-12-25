@@ -1,13 +1,21 @@
 import csv
 import io
+from sqlalchemy.orm import selectinload
 from sqlmodel import Session, select
-from app.models import CardioSession, Workout
+from app.models import CardioSession, Workout, WorkoutExercise
 
 def export_workouts_csv(session: Session) -> str:
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(["workout_id", "workout_title", "started_at", "workout_notes", "exercise_name", "muscle_group", "set_number", "set_type", "weight", "reps", "cluster_reps", "is_pr"])
-    workouts = session.exec(select(Workout).order_by(Workout.started_at.desc())).all()
+    workouts = session.exec(
+        select(Workout)
+        .options(
+            selectinload(Workout.exercises).selectinload(WorkoutExercise.exercise),
+            selectinload(Workout.exercises).selectinload(WorkoutExercise.sets),
+        )
+        .order_by(Workout.started_at.desc())
+    ).all()
     for w in workouts:
         sorted_exercises = sorted(w.exercises, key=lambda e: e.order_index)
         if not sorted_exercises:

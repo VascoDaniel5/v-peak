@@ -40,8 +40,8 @@ class Workout(SQLModel, table=True):
 class WorkoutExercise(SQLModel, table=True):
     __tablename__ = "workout_exercises"
     id: Optional[int] = Field(default=None, primary_key=True)
-    workout_id: int = Field(foreign_key="workouts.id")
-    exercise_id: int = Field(foreign_key="exercises.id")
+    workout_id: int = Field(foreign_key="workouts.id", index=True)
+    exercise_id: int = Field(foreign_key="exercises.id", index=True)
     order_index: int = Field(default=1)
     notes: Optional[str] = Field(default=None)
     workout: Optional[Workout] = Relationship(back_populates="exercises")
@@ -54,7 +54,7 @@ class WorkoutExercise(SQLModel, table=True):
 class WorkoutSet(SQLModel, table=True):
     __tablename__ = "sets"
     id: Optional[int] = Field(default=None, primary_key=True)
-    workout_exercise_id: int = Field(foreign_key="workout_exercises.id")
+    workout_exercise_id: int = Field(foreign_key="workout_exercises.id", index=True)
     set_number: int = Field(default=1)
     weight: float = Field(default=0.0)
     reps: int = Field(default=0)

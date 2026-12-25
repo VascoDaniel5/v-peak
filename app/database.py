@@ -73,6 +73,11 @@ def create_db_and_tables() -> None:
             conn.execute(text("ALTER TABLE cardio_sessions ADD COLUMN client_sync_id VARCHAR"))
             conn.execute(text("CREATE INDEX IF NOT EXISTS ix_cardio_sessions_client_sync_id ON cardio_sessions (client_sync_id)"))
 
+        # 4. Ensure foreign-key indexes exist for fast joins on existing databases
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_workout_exercises_workout_id ON workout_exercises (workout_id)"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_workout_exercises_exercise_id ON workout_exercises (exercise_id)"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_sets_workout_exercise_id ON sets (workout_exercise_id)"))
+
 
 def get_session():
     with Session(engine) as session:
