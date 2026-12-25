@@ -409,6 +409,18 @@ window.offlineLogger = function offlineLogger() {
       this.draft = null;
     },
 
+    async deletePendingWorkout(id) {
+      if (!confirm('Remove this unsynced workout from your device?')) return;
+      await window.vpOffline.del('pending_workouts', id);
+      await this.loadPending();
+    },
+
+    async deletePendingCardio(id) {
+      if (!confirm('Remove this unsynced cardio session from your device?')) return;
+      await window.vpOffline.del('pending_cardio', id);
+      await this.loadPending();
+    },
+
     async saveOfflineCardio() {
       const record = {
         client_sync_id: window.vpOffline.uuid(),

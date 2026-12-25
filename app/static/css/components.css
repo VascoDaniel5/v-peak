@@ -150,20 +150,13 @@
   border-color: var(--border-strong);
 }
 
-.btn-primary {
-  background-color: var(--cta-bg);
-  color: var(--cta-text);
-}
-
-.btn-primary:hover {
-  background-color: var(--cta-hover);
-}
-
+.btn-primary,
 .btn-accent {
   background-color: var(--cta-bg);
   color: var(--cta-text);
 }
 
+.btn-primary:hover,
 .btn-accent:hover {
   background-color: var(--cta-hover);
 }
@@ -176,15 +169,6 @@
 
 .btn-light:hover {
   background-color: var(--btn-light-hover);
-}
-
-.btn-success {
-  background-color: var(--success);
-  color: #06130a;
-}
-
-.btn-success:hover {
-  background-color: var(--success-hover);
 }
 
 .btn-secondary {
