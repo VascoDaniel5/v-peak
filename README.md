@@ -46,7 +46,7 @@ A personal, privacy-first, self-hosted strength and cardio tracker built with Fa
 * **Frontend:** Jinja2, Pure Modular CSS (Dark & Light themes), Alpine.js, Chart.js
 * **Offline / PWA:** Service Worker (`sw.js`), Web App Manifest, IndexedDB
 * **Security:** `bcrypt`, Starlette `SessionMiddleware` (`itsdangerous`), `python-dotenv`
-* **Testing:** Python `unittest` with isolated in-memory SQLite (`tests/`)
+* **Testing & CI:** Python `unittest` with isolated in-memory SQLite (`tests/`), automated via GitHub Actions (`.github/workflows/tests.yml`)
 
 ---
 
@@ -54,6 +54,9 @@ A personal, privacy-first, self-hosted strength and cardio tracker built with Fa
 
 ```text
 v-peak/
+├── .github/
+│   └── workflows/
+│       └── tests.yml                # GitHub Actions CI workflow (auto-runs unit tests)
 ├── app/
 │   ├── main.py                      # FastAPI entrypoint, middleware & router wiring
 │   ├── auth.py                      # Session auth guard, security headers, bcrypt & rate limiting
@@ -165,7 +168,7 @@ Open `http://127.0.0.1:8000` in your browser and sign in.
 
 ### 4. Run Tests
 
-The test suite uses an isolated in-memory SQLite database and never modifies `workouts.db`:
+The test suite uses an isolated in-memory SQLite database and never modifies `workouts.db`. It runs automatically on GitHub Actions for every push and Pull Request to `main`, or locally with:
 
 ```bash
 ./.venv/bin/python -m unittest discover -s tests -v
