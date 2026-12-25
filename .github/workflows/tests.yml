@@ -1,0 +1,35 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run unit tests
+        env:
+          APP_ENV: test
+          SECRET_KEY: ci-dummy-secret-key-not-for-production
+          ADMIN_USERNAME: admin
+          ADMIN_PASSWORD_HASH: "$2b$12$eImiTXuWVxfM37uY4JANjQ==dummyhashforci00000000000000000"
+          DATABASE_URL: sqlite:///:memory:
+          HTTPS_ONLY: "false"
+          APP_TIMEZONE: Europe/Lisbon
+        run: python -m unittest discover -s tests -v

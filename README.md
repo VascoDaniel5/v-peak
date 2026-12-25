@@ -1,5 +1,7 @@
 # V-Peak
 
+[![Tests](https://github.com/VascoDaniel5/v-peak/actions/workflows/tests.yml/badge.svg)](https://github.com/VascoDaniel5/v-peak/actions/workflows/tests.yml)
+
 A personal, privacy-first, self-hosted strength and cardio tracker built with FastAPI, SQLModel, SQLite, and pure modular CSS. Designed for fast, distraction-free logging on both desktop browsers and iPhone Safari / Home Screen PWA—with zero third-party tracking, full ownership of your data, offline gym logging, and clean progression analytics.
 
 ## Features
