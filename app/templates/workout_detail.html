@@ -153,6 +153,8 @@
       </div>
 
       <div x-show="expanded" x-cloak class="stack-md">
+        <div x-show="errorMsg" x-cloak class="alert-danger" role="alert" x-text="errorMsg"></div>
+
         <!-- Logged Sets List (Responsive: stacked rows on iPhone, columns on Desktop) -->
         <template x-if="sets.length > 0">
           <div class="set-list">

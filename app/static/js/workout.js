@@ -15,9 +15,18 @@ window.workoutPage = function workoutPage(initialEditMode) {
 };
 
 window.exerciseCard = function exerciseCard(weId) {
+  function handleAuthOrError(res, fallbackMsg) {
+    if (res.status === 401) {
+      window.location.href = '/login?next=' + encodeURIComponent(window.location.pathname + window.location.search);
+      return null;
+    }
+    return fallbackMsg;
+  }
+
   return {
     expanded: false,
     saving: false,
+    errorMsg: '',
     sets: (window.WORKOUT_SETS && window.WORKOUT_SETS[weId]) || [],
     editId: null,
     editForm: { weight: '', reps: '', set_type: 'Failure', cluster_reps: '' },
@@ -31,6 +40,7 @@ window.exerciseCard = function exerciseCard(weId) {
 
     async logSet() {
       this.saving = true;
+      this.errorMsg = '';
       try {
         const res = await fetch(`/api/workout-exercises/${weId}/sets`, {
           method: 'POST',
@@ -47,13 +57,19 @@ window.exerciseCard = function exerciseCard(weId) {
           this.sets.push(created);
           this.newSet.reps = '';
           this.newSet.clusterReps = this.newSet.clusterReps.map(() => '');
+        } else {
+          const msg = handleAuthOrError(res, 'Could not save set. Please check your input and try again.');
+          if (msg) this.errorMsg = msg;
         }
+      } catch (_) {
+        this.errorMsg = 'Connection lost — set was not saved. Check your network and retry.';
       } finally {
         this.saving = false;
       }
     },
 
     startEdit(s) {
+      this.errorMsg = '';
       this.editId = s.id;
       this.editForm = {
         weight: s.weight,
@@ -64,24 +80,40 @@ window.exerciseCard = function exerciseCard(weId) {
     },
 
     async saveEdit(setId) {
-      const res = await fetch(`/api/sets/${setId}/edit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(this.editForm),
-      });
-      if (res.ok) {
-        const updated = await res.json();
-        const idx = this.sets.findIndex((item) => item.id === setId);
-        if (idx !== -1) this.sets.splice(idx, 1, updated);
-        this.editId = null;
+      this.errorMsg = '';
+      try {
+        const res = await fetch(`/api/sets/${setId}/edit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(this.editForm),
+        });
+        if (res.ok) {
+          const updated = await res.json();
+          const idx = this.sets.findIndex((item) => item.id === setId);
+          if (idx !== -1) this.sets.splice(idx, 1, updated);
+          this.editId = null;
+        } else {
+          const msg = handleAuthOrError(res, 'Could not update set. Please try again.');
+          if (msg) this.errorMsg = msg;
+        }
+      } catch (_) {
+        this.errorMsg = 'Connection lost — changes were not saved.';
       }
     },
 
     async deleteSet(setId) {
-      const res = await fetch(`/api/sets/${setId}`, { method: 'DELETE' });
-      if (res.ok) {
-        const data = await res.json();
-        this.sets = data.sets;
+      this.errorMsg = '';
+      try {
+        const res = await fetch(`/api/sets/${setId}`, { method: 'DELETE' });
+        if (res.ok) {
+          const data = await res.json();
+          this.sets = data.sets;
+        } else {
+          const msg = handleAuthOrError(res, 'Could not delete set. Please try again.');
+          if (msg) this.errorMsg = msg;
+        }
+      } catch (_) {
+        this.errorMsg = 'Connection lost — set was not deleted.';
       }
     },
   };
