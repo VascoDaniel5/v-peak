@@ -1,28 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="V-Peak" />
-  <meta name="theme-color" content="#0c0d0f" id="meta-theme-color" />
-  <link rel="manifest" href="/static/manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
-  <link rel="apple-touch-icon" href="/static/icon.svg" />
+{% include "partials/head_common.html" %}
   <title>Offline Logger — V-Peak</title>
-  <script>
-    (function () {
-      if (localStorage.getItem('vpeak_theme') === 'light') {
-        document.documentElement.setAttribute('data-theme', 'light');
-        var m = document.getElementById('meta-theme-color');
-        if (m) m.setAttribute('content', '#f5f5f3');
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="/static/css/style.css" />
-  <script defer src="/static/js/app.js"></script>
-  <script defer src="/static/js/offline.js"></script>
+  <script defer src="/static/js/app.js?v={{ asset_v }}"></script>
+  <script defer src="/static/js/offline.js?v={{ asset_v }}"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
 </head>
 <body x-data="offlineLogger()" x-init="init()">
@@ -261,10 +243,11 @@
         <template x-for="w in pendingWorkouts" :key="w.client_sync_id">
           <div class="row-between" style="padding:0.65rem; border-radius:var(--radius-sm); background:var(--bg-elevated); border:1px solid var(--border);">
             <div>
-              <span class="badge badge-success">Workout</span>
+              <span class="badge badge-light">Workout</span>
               <strong style="margin-left:0.4rem;" x-text="w.title"></strong>
               <div class="text-xs text-muted num" x-text="w.started_at.replace('T', ' ') + ' · ' + w.exercises.length + ' ex · ' + w.duration_minutes + ' min'"></div>
             </div>
+            <button type="button" @click="deletePendingWorkout(w.client_sync_id)" class="btn btn-danger btn-sm">Del</button>
           </div>
         </template>
         <template x-for="c in pendingCardio" :key="c.client_sync_id">
@@ -274,6 +257,7 @@
               <strong style="margin-left:0.4rem;" x-text="c.activity_type"></strong>
               <div class="text-xs text-muted num" x-text="c.distance_km + ' km · ' + c.duration_minutes + ' min'"></div>
             </div>
+            <button type="button" @click="deletePendingCardio(c.client_sync_id)" class="btn btn-danger btn-sm">Del</button>
           </div>
         </template>
       </div>

@@ -2,10 +2,9 @@
    V-Peak Service Worker — Offline Gym Logging Support
    ========================================================================== */
 
-const CACHE_NAME = 'vpeak-offline-v10';
+const CACHE_NAME = 'vpeak-offline-v11';
 const PRECACHE_URLS = [
   '/offline',
-  '/static/css/style.css',
   '/static/css/tokens.css',
   '/static/css/base.css',
   '/static/css/layout.css',
