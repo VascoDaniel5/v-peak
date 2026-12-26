@@ -2,27 +2,19 @@
    Page-Specific Layouts & Responsive Patterns
    ========================================================================== */
 
-/* --- Overview Brand Banner (Full-bleed from sidebar to right edge on Desktop) --- */
+/* --- Overview Brand Banner (Desktop only; mobile shows banner in top bar) --- */
 .overview-banner {
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background-color: #09090b;
-}
-
-.overview-banner img {
-  display: block;
-  width: 100%;
-  height: auto;
+  display: none;
 }
 
 @media (min-width: 960px) {
   .overview-banner {
+    display: block;
+    overflow: hidden;
+    background-color: #09090b;
     margin: -2rem -2.5rem 0 -2.5rem;
     border-radius: 0;
-    border-left: none;
-    border-right: none;
-    border-top: none;
+    border: none;
     border-bottom: 1px solid var(--border);
   }
 
