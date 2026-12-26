@@ -52,8 +52,6 @@
     {{ stat_card("Exercises", stats.exercises) }}
   </section>
 
-  <!-- This Week & Recent Sessions (2-column on wide desktop, stacked on mobile) -->
-  <div class="overview-grid">
   <!-- This Week Strip -->
   <section class="card stack-md"
            x-data="{ selectedDate: null, weekMap: window.WEEK_WORKOUTS || {}, cardioMap: window.WEEK_CARDIO || {} }">
@@ -173,7 +171,6 @@
       {{ empty_state("No completed workouts yet. Start your first session above.") }}
     {% endif %}
   </section>
-  </div>
 
 </div>
 

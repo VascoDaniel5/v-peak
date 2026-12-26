@@ -24,31 +24,12 @@
     border-right: none;
     border-top: none;
     border-bottom: 1px solid var(--border);
-    max-height: 270px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
 
   .overview-banner img {
+    display: block;
     width: 100%;
-    max-height: 270px;
-    object-fit: contain;
-  }
-}
-
-/* --- Overview Desktop 2-Column Grid --- */
-.overview-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-  align-items: start;
-}
-
-@media (min-width: 1100px) {
-  .overview-grid {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: 1.75rem;
+    height: auto;
   }
 }
 
