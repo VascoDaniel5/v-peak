@@ -2,6 +2,20 @@
    Page-Specific Layouts & Responsive Patterns
    ========================================================================== */
 
+/* --- Overview Brand Banner --- */
+.overview-banner {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background-color: #09090b;
+}
+
+.overview-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 /* --- Login Page --- */
 .login-shell {
   min-height: 100vh;
