@@ -1,3 +1,5 @@
+![V-Peak Banner](app/static/banner.svg)
+
 # V-Peak
 
 [![Tests](https://github.com/VascoDaniel5/v-peak/actions/workflows/tests.yml/badge.svg)](https://github.com/VascoDaniel5/v-peak/actions/workflows/tests.yml)
@@ -82,6 +84,7 @@ v-peak/
 │   ├── static/
 │   │   ├── manifest.json            # PWA manifest
 │   │   ├── icon.svg                 # App & Home Screen icon
+│   │   ├── banner.svg               # Repository header banner
 │   │   ├── sw.js                    # Offline Service Worker
 │   │   ├── css/
 │   │   │   ├── tokens.css           # Dark & Light theme tokens

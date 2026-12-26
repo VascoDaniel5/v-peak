@@ -42,12 +42,17 @@
   width: 28px;
   height: 28px;
   border-radius: 7px;
-  background-color: var(--cta-bg);
-  color: var(--cta-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .brand-name {
