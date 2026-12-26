@@ -17,6 +17,29 @@
   }
 }
 
+@media (min-width: 960px) {
+  .card {
+    padding: 1.5rem 1.65rem;
+  }
+  .card-interactive {
+    padding: 1.2rem 1.35rem;
+  }
+  .live-banner {
+    padding: 1.35rem 1.5rem;
+  }
+  .stat-card {
+    padding: 1.35rem 1.45rem;
+    min-height: 108px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .stat-value {
+    font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+    margin-top: 0.45rem;
+  }
+}
+
 .card-interactive {
   display: block;
   background-color: var(--bg-surface);
