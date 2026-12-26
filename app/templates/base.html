@@ -96,18 +96,11 @@
 
     <!-- Main Region -->
     <div class="app-main">
-      <!-- Mobile Compact Top Bar -->
+      <!-- Mobile Top Bar (Full-Width Banner) -->
       <header class="mobile-topbar">
         <a href="/" class="mobile-topbar-banner" aria-label="V-Peak Overview">
           <img src="/static/banner.svg?v={{ asset_v }}" alt="V-Peak" width="1200" height="320" />
         </a>
-
-        <div class="mobile-topbar-actions">
-          <button type="button" @click="toggleTheme()" class="btn-icon" aria-label="Toggle theme">
-            <svg x-show="theme === 'dark'" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-            <svg x-show="theme === 'light'" x-cloak width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          </button>
-        </div>
       </header>
 
       <main class="page-container {% block container_class %}{% endblock %}">
@@ -163,6 +156,10 @@
           <span class="sheet-link-left">Download SQLite Backup</span>
           <span class="text-muted text-xs">.DB</span>
         </a>
+        <button type="button" @click="toggleTheme()" class="sheet-link">
+          <span class="sheet-link-left" x-text="theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'"></span>
+          <span class="text-muted text-xs" x-text="theme === 'dark' ? 'Light' : 'Dark'"></span>
+        </button>
         <form action="/logout" method="post">
           <button type="submit" class="sheet-link sheet-link-danger">
             <span class="sheet-link-left">Sign Out</span>
