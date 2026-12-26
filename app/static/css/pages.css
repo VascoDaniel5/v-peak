@@ -2,7 +2,7 @@
    Page-Specific Layouts & Responsive Patterns
    ========================================================================== */
 
-/* --- Overview Brand Banner --- */
+/* --- Overview Brand Banner (Full-bleed from sidebar to right edge on Desktop) --- */
 .overview-banner {
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -14,6 +14,42 @@
   display: block;
   width: 100%;
   height: auto;
+}
+
+@media (min-width: 960px) {
+  .overview-banner {
+    margin: -2rem -2.5rem 0 -2.5rem;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    border-bottom: 1px solid var(--border);
+    max-height: 230px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .overview-banner img {
+    width: 100%;
+    max-height: 230px;
+    object-fit: contain;
+  }
+}
+
+/* --- Overview Desktop 2-Column Grid --- */
+.overview-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 1100px) {
+  .overview-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 1.75rem;
+  }
 }
 
 /* --- Login Page --- */
@@ -140,6 +176,12 @@
 @media (min-width: 1024px) {
   .exercise-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1360px) {
+  .exercise-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
