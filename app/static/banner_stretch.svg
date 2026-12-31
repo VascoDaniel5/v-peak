@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 220" width="1440" height="220" role="img" aria-label="V-Peak Banner">
+  <defs>
+    
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#18181B" stroke-width="1" />
+    </pattern>
+    <linearGradient id="fade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#09090B" stop-opacity="0.95" />
+      <stop offset="50%" stop-color="#09090B" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0.95" />
+    </linearGradient>
+  </defs>
+
+  
+  <rect width="1440" height="220" fill="#09090B" />
+  <rect width="1440" height="220" fill="url(#grid)" />
+
+  
+  <path d="M980 220 L1210 10 L1440 220 Z" fill="none" stroke="#27272A" stroke-width="2" />
+  <path d="M1060 220 L1250 55 L1440 220 Z" fill="none" stroke="#1F1F23" stroke-width="1.5" />
+  <rect width="1440" height="220" fill="url(#fade)" />
+
+  
+  <rect x="16" y="16" width="1408" height="188" rx="14" fill="none" stroke="#27272A" stroke-width="1.5" />
+
+  
+  <g transform="translate(56, 42) scale(0.265)">
+    <rect width="512" height="512" rx="112" fill="#111113" stroke="#27272A" stroke-width="10" />
+    <path d="M256 96 L396 340 L342 340 L256 188 L170 340 L116 340 Z" fill="#52525B" />
+    <rect x="108" y="366" width="296" height="14" rx="7" fill="#3F3F46" />
+    <rect x="196" y="366" width="120" height="14" rx="7" fill="#F4F4F5" />
+    <path d="M124 148 L194 148 L256 278 L318 148 L388 148 L286 346 L226 346 Z" fill="#F4F4F5" />
+    <polygon points="256,118 274,148 238,148" fill="#F4F4F5" />
+  </g>
+
+  
+  <line x1="230" y1="54" x2="230" y2="166" stroke="#27272A" stroke-width="2" />
+
+  
+  <text x="266" y="122" fill="#F4F4F5" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" letter-spacing="10">V-PEAK</text>
+
+  
+  <text x="269" y="156" fill="#A1A1AA" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="5">PROGRESSIVE OVERLOAD • PERFORMANCE LOG</text>
+
+  
+  <text x="1384" y="88" text-anchor="end" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" letter-spacing="3">OUTWORK YESTERDAY</text>
+  <line x1="1180" y1="106" x2="1384" y2="106" stroke="#27272A" stroke-width="1.5" />
+  <text x="1384" y="142" text-anchor="end" fill="#52525B" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" letter-spacing="2">STRENGTH // 1RM // ANALYTICS</text>
+</svg>

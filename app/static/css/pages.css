@@ -2,6 +2,29 @@
    Page-Specific Layouts & Responsive Patterns
    ========================================================================== */
 
+/* --- Overview Brand Banner (Desktop only; mobile shows banner in top bar) --- */
+.overview-banner {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .overview-banner {
+    display: block;
+    overflow: hidden;
+    background-color: #09090b;
+    margin: -2rem -2.5rem 0 -2.5rem;
+    border-radius: 0;
+    border: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .overview-banner img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+
 /* --- Login Page --- */
 .login-shell {
   min-height: 100vh;
@@ -31,6 +54,17 @@
 @media (min-width: 640px) {
   .calendar-grid {
     gap: 0.5rem;
+  }
+}
+
+@media (min-width: 960px) {
+  .calendar-grid {
+    gap: 0.625rem;
+  }
+  .day-cell {
+    min-height: 74px;
+    padding: 0.7rem 0.4rem;
+    gap: 0.35rem;
   }
 }
 
@@ -126,6 +160,12 @@
 @media (min-width: 1024px) {
   .exercise-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1360px) {
+  .exercise-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -394,6 +434,15 @@
 
 .chart-box-tall {
   height: 245px;
+}
+
+@media (min-width: 960px) {
+  .chart-box {
+    height: 275px;
+  }
+  .chart-box-tall {
+    height: 310px;
+  }
 }
 
 /* --- Divider --- */

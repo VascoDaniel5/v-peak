@@ -1,5 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="28" fill="#0c0d0f"/>
-  <rect x="8" y="8" width="112" height="112" rx="22" fill="#131518" stroke="#242830" stroke-width="2"/>
-  <path d="M26 88L54 36L72 68L84 48L102 88" fill="none" stroke="#f3f4f6" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="V-Peak Logo">
+  <rect width="512" height="512" rx="112" fill="#09090B" />
+  <rect x="28" y="28" width="456" height="456" rx="88" fill="none" stroke="#27272A" stroke-width="6" />
+  <path d="M256 96 L396 340 L342 340 L256 188 L170 340 L116 340 Z" fill="#52525B" />
+  <rect x="108" y="366" width="296" height="14" rx="7" fill="#3F3F46" />
+  <rect x="196" y="366" width="120" height="14" rx="7" fill="#F4F4F5" />
+  <path d="M124 148 L194 148 L256 278 L318 148 L388 148 L286 346 L226 346 Z" fill="#F4F4F5" />
+  <polygon points="256,118 274,148 238,148" fill="#F4F4F5" />
 </svg>
